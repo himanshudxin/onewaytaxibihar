@@ -19,13 +19,16 @@ export interface AppUpdaterModalProps {
   baseUrl?: string;
 }
 
+// Session-level dismissal cache prevents modal from reappearing on every tab switch
+const sessionDismissedApps = new Set<string>();
+
 export const AppUpdaterModal: React.FC<AppUpdaterModalProps> = ({
   app,
-  currentVersion = '1.2.0',
+  currentVersion = Constants.expoConfig?.version || '1.0.0',
   baseUrl
 }) => {
   const [updateInfo, setUpdateInfo] = useState<VersionCheckResult | null>(null);
-  const [dismissed, setDismissed] = useState<boolean>(false);
+  const [dismissed, setDismissed] = useState<boolean>(sessionDismissedApps.has(app));
   const [downloading, setDownloading] = useState<boolean>(false);
 
   // In Expo Go, web, or development mode, suppress standalone APK updater modal
@@ -146,7 +149,10 @@ export const AppUpdaterModal: React.FC<AppUpdaterModalProps> = ({
           <View style={styles.actionRow}>
             <TouchableOpacity
               style={styles.dismissButton}
-              onPress={() => setDismissed(true)}
+              onPress={() => {
+                sessionDismissedApps.add(app);
+                setDismissed(true);
+              }}
               activeOpacity={0.7}
             >
               <Text style={styles.dismissText}>Later</Text>

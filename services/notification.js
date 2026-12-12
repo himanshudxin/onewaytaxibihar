@@ -24,6 +24,11 @@ function cleanIndianPhone(phone) {
   return (phone || '').replace(/\D/g, '').slice(-10);
 }
 
+function maskPhone(phone) {
+  const clean = cleanIndianPhone(phone);
+  return clean.length === 10 ? `+91 ******${clean.slice(-4)}` : '+91 **********';
+}
+
 // 1. Fast2SMS Indian Gateway Integration
 // Route OTP = ~₹0.20/SMS (Requires Fast2SMS website/Aadhaar KYC)
 // Route Q (Quick SMS) = ₹5.00/SMS (No KYC/DLT required, bypasses via international gateway)
@@ -33,7 +38,7 @@ async function sendViaFast2SMS({ phone, message, otp = null }) {
     return { success: false, error: 'Invalid 10-digit Indian phone number' };
   }
 
-  const apiKey = process.env.FAST2SMS_API_KEY || FAST2SMS_API_KEY || FAST2SMS_FALLBACK_KEY;
+  const apiKey = process.env.FAST2SMS_API_KEY || FAST2SMS_API_KEY || '';
   if (!apiKey) {
     return { success: false, error: 'FAST2SMS_API_KEY missing' };
   }
@@ -212,7 +217,7 @@ async function sendWhatsAppOtp({ phone, otp, role = 'passenger' }) {
   const roleLabel = role === 'driver' ? 'Chauffeur Captain' : (role === 'admin' ? 'Fleet Operations Controller' : 'Passenger');
   const message = `Namaste ${roleLabel}!\n\nYour OneWayTaxiBihar verification OTP code is: *${otp}*\n\nValid for 10 minutes. Enter this code in the app to complete authentication.\nDo not share this code with anyone.\n\n24x7 Patna Central Dispatch Desk: +91 80021 41816`;
 
-  console.log(`[WhatsApp Outbound OTP] 📲 Sending incoming OTP to +91 ${cleanPhone} | OTP: ${otp} | Role: ${role}`);
+  console.log(`[WhatsApp Outbound OTP] Dispatched OTP challenge to ${maskPhone(cleanPhone)} | Role: ${role}`);
 
   // 1. Attempt Meta WhatsApp Business Cloud API if configured
   if (WHATSAPP_ACCESS_TOKEN && WHATSAPP_PHONE_ID) {
@@ -270,7 +275,7 @@ async function sendWhatsAppOtp({ phone, otp, role = 'passenger' }) {
   }
 
   // 3. Fallback / Immediate Broadcast Dispatcher (When Meta / Twilio keys are not configured in .env)
-  console.log(`[WhatsApp Outbound Service] 📲 Incoming WhatsApp OTP message: "${message.replace(/\n/g, ' ')}" -> +91 ${cleanPhone}`);
+  console.log(`[WhatsApp Outbound Service] OTP queued for ${maskPhone(cleanPhone)} (provider key pending).`);
   return {
     success: true,
     channel: 'whatsapp',
@@ -286,7 +291,8 @@ async function sendWhatsAppOtp({ phone, otp, role = 'passenger' }) {
 // 5. Unified High-Level Dispatcher
 async function sendSms({ phone, message, otp = null }) {
   const cleanPhone = cleanIndianPhone(phone);
-  console.log(`[SMS Dispatch] Target: +91 ${cleanPhone} | Preview: "${(message || `OTP: ${otp}`).slice(0, 80)}..."`);
+  const redactedPreview = otp ? '[REDACTED_OTP_PAYLOAD]' : String(message || '').slice(0, 80);
+  console.log(`[SMS Dispatch] Target: ${maskPhone(cleanPhone)} | Preview: "${redactedPreview}..."`);
 
   // Try Fast2SMS
   if (FAST2SMS_API_KEY) {

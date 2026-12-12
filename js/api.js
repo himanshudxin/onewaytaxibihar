@@ -747,8 +747,10 @@ class ApiClient {
     }
 
     if (!res || !res.success || !Array.isArray(res.leads)) {
-      // High-resilience fallback to /api/leads directly
-      res = await this.request("/api/leads");
+      // High-resilience fallback to /api/leads directly (with admin auth token)
+      res = await this.request("/api/leads", {
+        headers: token ? { Authorization: `Bearer ${token}` } : {}
+      });
     }
 
     let leads = [];
@@ -888,11 +890,12 @@ class ApiClient {
     return res || { success: false, message: "Deletion request failed" };
   }
 
-  static async adminDeleteLead(leadId, password = "deleteit", token) {
-    const res = await this.request(`/api/leads?id=${encodeURIComponent(leadId)}&password=${encodeURIComponent(password)}`, {
+  static async adminDeleteLead(leadId, password = "", token) {
+    const authTok = token || (typeof password === 'string' && password.startsWith('eyJ') ? password : '');
+    const res = await this.request(`/api/leads?id=${encodeURIComponent(leadId)}`, {
       method: "DELETE",
-      headers: { Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ leadId, id: leadId, password })
+      headers: authTok ? { Authorization: `Bearer ${authTok}` } : {},
+      body: JSON.stringify({ leadId, id: leadId })
     });
 
     try {
@@ -1037,11 +1040,43 @@ class ApiClient {
     });
   }
 
-  static async driverUpdateStatus(bookingId, newStatus, token, note = "", tripOtp = "") {
+  static async driverUpdateStatus(bookingId, newStatus, token, note = "", tripOtp = "", extraCharges = 0, tollReceiptUrl = "") {
     return await this.request("/api/driver/status", {
       method: "POST",
       headers: { Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ bookingId, newStatus, note, tripOtp })
+      body: JSON.stringify({ bookingId, newStatus, note, tripOtp, extraCharges, tollReceiptUrl })
+    });
+  }
+
+  static async driverDeclineOffer(bookingId, token) {
+    return await this.request("/api/driver/trip/decline", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ bookingId })
+    });
+  }
+
+  static async driverCancelTrip(bookingId, reason, token, driverDistanceMeters = 9999, waitTimeMinutes = 0) {
+    return await this.request("/api/driver/trip/cancel", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ bookingId, reason, driverDistanceMeters, waitTimeMinutes })
+    });
+  }
+
+  static async driverOfflineSync(events, token) {
+    return await this.request("/api/driver/offline-sync", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ events })
+    });
+  }
+
+  static async driverSendSos(payload, token) {
+    return await this.request("/api/driver/sos", {
+      method: "POST",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: JSON.stringify(payload)
     });
   }
 

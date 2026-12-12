@@ -10,7 +10,8 @@ import {
   Alert,
   Modal,
   ScrollView,
-  Platform
+  Platform,
+  TextInput
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import {
@@ -24,23 +25,30 @@ import {
   X,
   ShieldCheck,
   CreditCard,
-  FileText
+  FileText,
+  AlertTriangle
 } from 'lucide-react-native';
 import { Colors } from '../../../../shared/theme/colors';
 import { useTheme } from '../../../../shared/theme/ThemeContext';
 import { useAdmin } from '../context/AdminContext';
 
 export const AdminDriversScreen: React.FC<{ navigation: any }> = () => {
-  const { drivers, verifyDriver, refreshData, isLoading } = useAdmin();
-  const [filter, setFilter] = useState<'all' | 'pending' | 'approved'>('all');
+  const { drivers, verifyDriver, imposeFine, resolveRedAlert, refreshData, isLoading } = useAdmin();
+  const [filter, setFilter] = useState<'all' | 'pending' | 'approved' | 'red_alert'>('all');
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [selectedDriverKyc, setSelectedDriverKyc] = useState<any | null>(null);
+  const [fineDriver, setFineDriver] = useState<any | null>(null);
+  const [fineAmount, setFineAmount] = useState('100');
+  const [fineRemark, setFineRemark] = useState('Post-accept cancellation penalty');
+  const [submittingFine, setSubmittingFine] = useState(false);
   const { colors, isDark } = useTheme();
 
   const filteredDrivers = (drivers || []).filter(d => {
     const isApproved = d.isVerified || (d.status || '').toLowerCase() === 'approved';
+    const alertState = (d.alertStatus || d.alert_status || 'NORMAL').toUpperCase();
     if (filter === 'pending') return !isApproved;
     if (filter === 'approved') return isApproved;
+    if (filter === 'red_alert') return alertState === 'RED_ALERT' || alertState === 'WARNING';
     return true;
   });
 
@@ -86,11 +94,57 @@ export const AdminDriversScreen: React.FC<{ navigation: any }> = () => {
     );
   };
 
+  const handleImposeFineSubmit = async () => {
+    if (!fineDriver) return;
+    const amt = Number(fineAmount);
+    if (!Number.isFinite(amt) || amt <= 0) {
+      Alert.alert('Invalid Amount', 'Please enter a valid positive fine amount in rupees.');
+      return;
+    }
+    setSubmittingFine(true);
+    try {
+      await imposeFine(fineDriver.id || fineDriver.phone, amt, fineRemark.trim() || 'Admin compliance fine');
+      Alert.alert('Fine Applied', `Rs. ${amt} deducted from ${fineDriver.name || 'driver'} wallet.`);
+      setFineDriver(null);
+    } catch (e: any) {
+      Alert.alert('Fine Error', e.message || 'Could not impose fine.');
+    } finally {
+      setSubmittingFine(false);
+    }
+  };
+
+  const handleResolveAlert = (d: any) => {
+    Alert.alert(
+      'Resolve Red Alert',
+      `Reset monthly cancellation counter and restore payouts for ${d.name || 'driver'}?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Resolve Now',
+          onPress: async () => {
+            try {
+              setActionLoading(d.id || d.phone);
+              await resolveRedAlert(d.id || d.phone);
+              Alert.alert('Alert Resolved', `${d.name || 'Driver'} status restored to NORMAL.`);
+            } catch (e: any) {
+              Alert.alert('Error', e.message || 'Failed to resolve alert.');
+            } finally {
+              setActionLoading(null);
+            }
+          }
+        }
+      ]
+    );
+  };
+
   const renderDriver = ({ item: d }: { item: any }) => {
     const isApproved = d.isVerified || (d.status || '').toLowerCase() === 'approved';
     const isPending = !isApproved && (d.status || '').toLowerCase() !== 'rejected';
     const isOnDuty = d.dutyStatus === 'ON_DUTY' || d.isAvailable;
     const phone = d.phone || '';
+    const alertState = (d.alertStatus || d.alert_status || 'NORMAL').toUpperCase();
+    const walletBal = Number(d.walletBalance ?? d.wallet_balance ?? 0);
+    const cancelsCount = Number(d.postAcceptCancelCount ?? d.post_accept_cancel_count ?? 0);
 
     return (
       <View style={[styles.card, { backgroundColor: colors.surface, borderColor: isPending ? colors.warning : colors.border }]}>
@@ -134,6 +188,12 @@ export const AdminDriversScreen: React.FC<{ navigation: any }> = () => {
             <Text style={[styles.detailLabel, { color: colors.textMuted }]}>AVAILABILITY:</Text>
             <Text style={[styles.detailVal, { color: isOnDuty ? colors.primary : colors.textMuted }]}>
               {isOnDuty ? '● ON DUTY (Live GPS)' : '○ OFF DUTY'}
+            </Text>
+          </View>
+          <View style={[styles.detailRow, { marginTop: 4 }]}>
+            <Text style={[styles.detailLabel, { color: colors.textMuted }]}>WALLET / CANCELS:</Text>
+            <Text style={[styles.detailVal, { color: walletBal < 0 || alertState === 'RED_ALERT' ? colors.danger || '#ef4444' : colors.primary }]}>
+              Rs. {walletBal.toLocaleString('en-IN')} • {cancelsCount}/5 Cancels ({alertState})
             </Text>
           </View>
         </View>
@@ -183,11 +243,28 @@ export const AdminDriversScreen: React.FC<{ navigation: any }> = () => {
               </TouchableOpacity>
             </View>
           ) : (
-            <View style={styles.approvedBadgeRow}>
-              <CheckCircle2 size={16} color={colors.primary} />
-              <Text style={[styles.approvedBadgeText, { color: colors.primary }]}>
-                Authorized Chauffeur Fleet
-              </Text>
+            <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 8 }}>
+              {(alertState === 'RED_ALERT' || alertState === 'WARNING') && (
+                <TouchableOpacity
+                  style={[styles.flagBtn, { borderColor: colors.primary }]}
+                  onPress={() => handleResolveAlert(d)}
+                  disabled={actionLoading === (d.id || d.phone)}
+                >
+                  <CheckCircle2 size={13} color={colors.primary} />
+                  <Text style={[styles.flagBtnText, { color: colors.primary }]}>Resolve</Text>
+                </TouchableOpacity>
+              )}
+              <TouchableOpacity
+                style={[styles.flagBtn, { borderColor: '#ef4444' }]}
+                onPress={() => {
+                  setFineDriver(d);
+                  setFineAmount('100');
+                  setFineRemark('Post-accept cancellation penalty');
+                }}
+              >
+                <AlertTriangle size={13} color="#ef4444" />
+                <Text style={[styles.flagBtnText, { color: '#ef4444' }]}>Fine</Text>
+              </TouchableOpacity>
             </View>
           )}
         </View>
@@ -198,6 +275,10 @@ export const AdminDriversScreen: React.FC<{ navigation: any }> = () => {
   const allCount = (drivers || []).length;
   const pendingCount = (drivers || []).filter(d => !d.isVerified && (d.status || '').toLowerCase() !== 'approved').length;
   const approvedCount = (drivers || []).filter(d => d.isVerified || (d.status || '').toLowerCase() === 'approved').length;
+  const redAlertCount = (drivers || []).filter(d => {
+    const st = (d.alertStatus || d.alert_status || 'NORMAL').toUpperCase();
+    return st === 'RED_ALERT' || st === 'WARNING';
+  }).length;
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
@@ -243,6 +324,22 @@ export const AdminDriversScreen: React.FC<{ navigation: any }> = () => {
           >
             <Text style={[styles.filterText, { color: filter === 'approved' ? '#FFFFFF' : colors.textMuted }]}>
               VERIFIED ({approvedCount})
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[
+              styles.filterPill,
+              filter === 'red_alert' && { backgroundColor: '#ef4444' },
+              redAlertCount > 0 && filter !== 'red_alert' && { borderColor: '#ef4444', borderWidth: 1 }
+            ]}
+            onPress={() => setFilter('red_alert')}
+          >
+            <Text style={[
+              styles.filterText,
+              { color: filter === 'red_alert' ? '#FFFFFF' : redAlertCount > 0 ? '#ef4444' : colors.textMuted }
+            ]}>
+              ALERTS ({redAlertCount})
             </Text>
           </TouchableOpacity>
         </View>
@@ -428,6 +525,57 @@ export const AdminDriversScreen: React.FC<{ navigation: any }> = () => {
           </View>
         </View>
       </Modal>
+
+      {/* Impose Driver Fine Modal */}
+      <Modal
+        visible={Boolean(fineDriver)}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setFineDriver(null)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalCard, { backgroundColor: colors.surface, borderColor: colors.border, padding: 18 }]}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+              <View>
+                <Text style={{ fontSize: 16, fontWeight: '900', color: colors.text }}>IMPOSE COMPLIANCE FINE</Text>
+                <Text style={{ fontSize: 12, color: colors.textSecondary, marginTop: 2 }}>
+                  {fineDriver?.name || 'Driver'} • {fineDriver?.phone || ''}
+                </Text>
+              </View>
+              <TouchableOpacity onPress={() => setFineDriver(null)}>
+                <X size={20} color={colors.textMuted} />
+              </TouchableOpacity>
+            </View>
+
+            <Text style={{ fontSize: 11, fontWeight: '800', color: colors.textMuted, marginBottom: 6 }}>FINE AMOUNT (RS.)</Text>
+            <TextInput
+              style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: 12, color: colors.text, fontSize: 15, fontWeight: '700', marginBottom: 12 }}
+              keyboardType="numeric"
+              value={fineAmount}
+              onChangeText={setFineAmount}
+              placeholder="100"
+              placeholderTextColor={colors.textMuted}
+            />
+
+            <Text style={{ fontSize: 11, fontWeight: '800', color: colors.textMuted, marginBottom: 6 }}>REMARK / REASON</Text>
+            <TextInput
+              style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: 12, color: colors.text, fontSize: 13, marginBottom: 16 }}
+              value={fineRemark}
+              onChangeText={setFineRemark}
+              placeholder="Reason for deduction"
+              placeholderTextColor={colors.textMuted}
+            />
+
+            <TouchableOpacity
+              style={[styles.modalApproveBtn, { backgroundColor: '#ef4444', justifyContent: 'center', opacity: submittingFine ? 0.6 : 1 }]}
+              onPress={handleImposeFineSubmit}
+              disabled={submittingFine}
+            >
+              <Text style={styles.modalApproveText}>{submittingFine ? 'DEDUCTING...' : 'DEDUCT FROM WALLET'}</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 };
@@ -454,6 +602,7 @@ const styles = StyleSheet.create({
   },
   filterRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8
   },
   filterPill: {

@@ -48,7 +48,7 @@ import { formatCurrency } from '../../../../shared/utils/formatters';
 import { useAdmin } from '../context/AdminContext';
 
 export const AdminDashboardScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
-  const { admin, metrics, bookings, drivers, isLoading, refreshData, logout, assignDriver } = useAdmin();
+  const { admin, metrics, bookings, drivers, payouts, redAlertDrivers, isLoading, refreshData, logout, assignDriver, approvePayout } = useAdmin();
   const { colors, isDark } = useTheme();
 
   // Search and Filter State
@@ -58,6 +58,18 @@ export const AdminDashboardScreen: React.FC<{ navigation: any }> = ({ navigation
   // Quick Chauffeur Assignment Modal State
   const [selectedBookingForAssign, setSelectedBookingForAssign] = useState<any | null>(null);
   const [isAssigning, setIsAssigning] = useState(false);
+
+  // Driver Payout Approval Modal State
+  const [selectedPayout, setSelectedPayout] = useState<any | null>(null);
+  const [payoutUtr, setPayoutUtr] = useState('');
+  const [isApprovingPayout, setIsApprovingPayout] = useState(false);
+
+  const pendingPayouts = useMemo(() => {
+    return (payouts || []).filter((p: any) => {
+      const st = (p.status || 'PENDING_APPROVAL').toUpperCase();
+      return st === 'PENDING_APPROVAL' || st === 'PENDING' || st === 'REQUESTED';
+    });
+  }, [payouts]);
 
   // Fleet Broadcast Modal State
   const [broadcastVisible, setBroadcastVisible] = useState(false);
@@ -177,6 +189,26 @@ export const AdminDashboardScreen: React.FC<{ navigation: any }> = ({ navigation
       Alert.alert('Assignment Error', e.message || 'Failed to allot chauffeur.');
     } finally {
       setIsAssigning(false);
+    }
+  };
+
+  const handleConfirmPayout = async () => {
+    if (!selectedPayout) return;
+    if (!payoutUtr.trim()) {
+      Alert.alert('UTR Required', 'Please enter the Bank / UPI UTR reference number for this transfer.');
+      return;
+    }
+    setIsApprovingPayout(true);
+    try {
+      await approvePayout(selectedPayout.payoutId || selectedPayout.id, payoutUtr.trim(), 'Approved via Admin Mobile');
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      Alert.alert('Payout Approved', `Transfer of ${formatCurrency(Number(selectedPayout.amount || 0))} settled and driver notified.`);
+      setSelectedPayout(null);
+      setPayoutUtr('');
+    } catch (e: any) {
+      Alert.alert('Payout Error', e.message || 'Could not settle payout.');
+    } finally {
+      setIsApprovingPayout(false);
     }
   };
 
@@ -484,6 +516,53 @@ export const AdminDashboardScreen: React.FC<{ navigation: any }> = ({ navigation
           </View>
         </View>
 
+        {/* Pending Driver Payout Transfers */}
+        {pendingPayouts.length > 0 && (
+          <View style={[styles.financeCard, { backgroundColor: colors.surface, borderColor: colors.warning }]}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+              <View>
+                <Text style={[styles.finMetricLabel, { color: colors.warning }]}>
+                  PENDING CHAUFFEUR PAYOUT TRANSFERS ({pendingPayouts.length})
+                </Text>
+                <Text style={[styles.finMetricDetail, { color: colors.textSecondary }]}>
+                  Approve UPI / bank settlements requested by chauffeurs
+                </Text>
+              </View>
+            </View>
+            {pendingPayouts.map((p: any) => (
+              <View
+                key={p.payoutId || p.id}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  paddingVertical: 10,
+                  borderTopWidth: 1,
+                  borderTopColor: colors.border
+                }}
+              >
+                <View style={{ flex: 1, paddingRight: 10 }}>
+                  <Text style={{ fontSize: 13, fontWeight: '800', color: colors.text }}>
+                    {p.driverName || p.driverPhone || 'Driver Partner'} • {formatCurrency(Number(p.amount || 0))}
+                  </Text>
+                  <Text style={{ fontSize: 11, color: colors.textMuted, marginTop: 2 }}>
+                    UPI: {p.upiId || 'On file'} • {p.payoutId || p.id}
+                  </Text>
+                </View>
+                <TouchableOpacity
+                  style={{ backgroundColor: colors.primary, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8 }}
+                  onPress={() => {
+                    setSelectedPayout(p);
+                    setPayoutUtr('');
+                  }}
+                >
+                  <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>Settle UTR</Text>
+                </TouchableOpacity>
+              </View>
+            ))}
+          </View>
+        )}
+
         {/* Bihar Operations Command Center Live Fleet Map */}
         <View style={[styles.mapSectionCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <View style={styles.mapSectionHeader}>
@@ -759,15 +838,24 @@ export const AdminDashboardScreen: React.FC<{ navigation: any }> = ({ navigation
                           <Text style={[styles.driverPhoneText, { color: colors.textMuted }]}>{driverPhone || 'Contact verified'}</Text>
                         </View>
                       </View>
-                      {driverPhone ? (
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                         <TouchableOpacity
-                          style={[styles.callBtnSmall, { backgroundColor: 'rgba(5, 150, 105, 0.12)' }]}
-                          onPress={() => callNumber(driverPhone)}
+                          style={[styles.callBtnSmall, { backgroundColor: 'rgba(245, 158, 11, 0.14)' }]}
+                          onPress={() => setSelectedBookingForAssign(b)}
                         >
-                          <Phone size={14} color={colors.primary} />
-                          <Text style={[styles.callBtnText, { color: colors.primary }]}>Call Chauffeur</Text>
+                          <RefreshCw size={13} color={colors.warning} />
+                          <Text style={[styles.callBtnText, { color: colors.warning }]}>Transfer</Text>
                         </TouchableOpacity>
-                      ) : null}
+                        {driverPhone ? (
+                          <TouchableOpacity
+                            style={[styles.callBtnSmall, { backgroundColor: 'rgba(5, 150, 105, 0.12)' }]}
+                            onPress={() => callNumber(driverPhone)}
+                          >
+                            <Phone size={14} color={colors.primary} />
+                            <Text style={[styles.callBtnText, { color: colors.primary }]}>Call</Text>
+                          </TouchableOpacity>
+                        ) : null}
+                      </View>
                     </View>
                   ) : (
                     <View style={styles.unassignedPromptRow}>
@@ -967,6 +1055,63 @@ export const AdminDashboardScreen: React.FC<{ navigation: any }> = ({ navigation
             >
               <Send size={18} color="#FFFFFF" />
               <Text style={styles.sendBroadcastText}>Transmit to All Chauffeurs</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Approve Payout Transfer Modal */}
+      <Modal
+        visible={Boolean(selectedPayout)}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setSelectedPayout(null)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalContent, { backgroundColor: colors.surface }]}>
+            <View style={styles.modalHeader}>
+              <View>
+                <Text style={[styles.modalTitle, { color: colors.text }]}>SETTLE CHAUFFEUR PAYOUT</Text>
+                <Text style={[styles.modalSub, { color: colors.textSecondary }]}>
+                  {selectedPayout?.driverName || selectedPayout?.driverPhone} • {formatCurrency(Number(selectedPayout?.amount || 0))}
+                </Text>
+              </View>
+              <TouchableOpacity
+                style={[styles.modalCloseBtn, { borderColor: colors.border }]}
+                onPress={() => setSelectedPayout(null)}
+              >
+                <X size={18} color={colors.textMuted} />
+              </TouchableOpacity>
+            </View>
+
+            <View style={[styles.modalTripSummary, { backgroundColor: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.03)' }]}>
+              <Text style={[styles.modalRouteText, { color: colors.text }]}>
+                UPI ID: {selectedPayout?.upiId || 'Not specified'}
+              </Text>
+              <Text style={[styles.modalFareText, { color: colors.primary }]}>
+                Request ID: {selectedPayout?.payoutId || selectedPayout?.id}
+              </Text>
+            </View>
+
+            <Text style={[styles.presetTitle, { color: colors.textSecondary }]}>BANK / UPI UTR REFERENCE</Text>
+            <TextInput
+              style={[styles.broadcastInput, { minHeight: 48, backgroundColor: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.02)', borderColor: colors.border, color: colors.text }]}
+              placeholder="Enter 12-digit UTR or IMPS reference..."
+              placeholderTextColor={colors.textMuted}
+              value={payoutUtr}
+              onChangeText={setPayoutUtr}
+            />
+
+            <TouchableOpacity
+              style={[styles.sendBroadcastBtn, { backgroundColor: colors.primary, opacity: isApprovingPayout ? 0.6 : 1 }]}
+              onPress={handleConfirmPayout}
+              disabled={isApprovingPayout}
+              activeOpacity={0.8}
+            >
+              <Check size={18} color="#FFFFFF" />
+              <Text style={styles.sendBroadcastText}>
+                {isApprovingPayout ? 'Settling...' : 'Confirm Payout Settled'}
+              </Text>
             </TouchableOpacity>
           </View>
         </View>

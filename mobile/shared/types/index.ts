@@ -136,6 +136,17 @@ export interface DriverDocuments {
   notes?: string;
 }
 
+export interface DriverFineRecord {
+  id: string;
+  driver_id: string;
+  amount: number;
+  remark: string;
+  previous_balance?: number;
+  new_balance?: number;
+  status: 'DEDUCTED' | 'WAIVED';
+  created_at: string;
+}
+
 export interface DriverProfile {
   id: string;
   fullName: string;
@@ -152,6 +163,12 @@ export interface DriverProfile {
   currentLng?: number;
   lastActive: string;
   walletBalance: number;
+  alertStatus?: 'NORMAL' | 'WARNING' | 'RED_ALERT';
+  postAcceptCancelCount?: number;
+  freeCancelsRemaining?: number;
+  cancelMonthKey?: string;
+  withdrawalsBlocked?: boolean;
+  lastAlertAt?: string | null;
 }
 
 export interface TripOffer {
@@ -182,6 +199,11 @@ export interface DriverEarningsLedger {
   totalEarnings: number;
   completedTripsCount: number;
   payoutsPending: number;
+  walletBalance?: number;
+  alertStatus?: 'NORMAL' | 'WARNING' | 'RED_ALERT';
+  postAcceptCancelCount?: number;
+  withdrawalsBlocked?: boolean;
+  fines?: DriverFineRecord[];
   history: Array<{
     id: string;
     bookingReference: string;

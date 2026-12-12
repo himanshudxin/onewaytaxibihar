@@ -41,8 +41,11 @@ try {
   console.log(`  - iOS Bundle ID: ${targetConfig.expo.ios?.bundleIdentifier}`);
   console.log(`  - Version: ${targetConfig.expo.version} (buildNumber: ${targetConfig.expo.ios.buildNumber})`);
 
-  const token = '7eWhz4D90dcg93GeuBB6vntrs50MwF33rtKFOiKG';
-  const cmd = `cd mobile; $env:EXPO_TOKEN="${token}"; npx --yes eas-cli build -p ios --profile production --non-interactive`;
+  const token = process.env.EXPO_TOKEN || '';
+  if (!token) {
+    throw new Error('EXPO_TOKEN environment variable is required for EAS cloud build.');
+  }
+  const cmd = `cd mobile; npx --yes eas-cli build -p ios --profile production --non-interactive`;
   console.log(`[EAS iOS Build] Launching EAS Cloud iOS Build...`);
   execSync(cmd, { shell: 'powershell', stdio: 'inherit' });
 } catch (err) {

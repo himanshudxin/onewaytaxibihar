@@ -42,8 +42,11 @@ try {
   console.log(`  - Version: ${targetConfig.expo.version} (versionCode: ${targetConfig.expo.android.versionCode})`);
   console.log(`  - Build Profile: production (Android App Bundle .aab)`);
 
-  const token = '7eWhz4D90dcg93GeuBB6vntrs50MwF33rtKFOiKG';
-  const cmd = `cd mobile; $env:EXPO_TOKEN="${token}"; npx --yes eas-cli build -p android --profile production --non-interactive`;
+  const token = process.env.EXPO_TOKEN || '';
+  if (!token) {
+    throw new Error('EXPO_TOKEN environment variable is required for EAS cloud build.');
+  }
+  const cmd = `cd mobile; npx --yes eas-cli build -p android --profile production --non-interactive`;
   console.log(`[EAS Production Build] Launching EAS Cloud Production AAB Build...`);
   execSync(cmd, { shell: 'powershell', stdio: 'inherit' });
 } catch (err) {

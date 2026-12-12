@@ -57,11 +57,12 @@ export const DriverProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     // 2. Query live cloud backend for server-assigned trips
     try {
       const serverData = await MobileApiClient.getDriverTrips(phone);
-      if (serverData && Array.isArray(serverData.assignedTrips) && serverData.assignedTrips.length > 0) {
+      if (serverData && Array.isArray(serverData.assignedTrips)) {
         const activeServerTrip = serverData.assignedTrips.find(t => 
           !['COMPLETED', 'CANCELLED'].includes((t.bookingStatus || t.status || '').toUpperCase())
         );
         if (activeServerTrip) {
+          const fareTotal = Number(activeServerTrip.totalFare) || 0;
           const mappedTrip: Booking = {
             id: activeServerTrip.bookingId || activeServerTrip.id,
             referenceNumber: activeServerTrip.bookingId || activeServerTrip.id,
@@ -78,7 +79,7 @@ export const DriverProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             cabTier: (activeServerTrip.cabTier || 'sedan').toLowerCase() as any,
             cabName: activeServerTrip.cabName || 'Prime Sedan',
             fareBreakdown: activeServerTrip.fareBreakdown || {
-              baseFare: activeServerTrip.totalFare || 0,
+              baseFare: fareTotal,
               distanceKm: activeServerTrip.distanceKm || 0,
               durationHours: 1,
               perKmRate: 16,
@@ -88,19 +89,26 @@ export const DriverProvider: React.FC<{ children: React.ReactNode }> = ({ childr
               gstAmount: 0,
               nightCharge: 0,
               waitingChargePerMin: 2,
-              totalFare: activeServerTrip.totalFare || 0,
-              advancePayable: 0,
-              balancePayableToDriver: activeServerTrip.totalFare || 0,
+              totalFare: fareTotal,
+              advancePayable: Number(activeServerTrip.advancePaid) || 0,
+              balancePayableToDriver: activeServerTrip.balanceDue !== undefined ? Number(activeServerTrip.balanceDue) : fareTotal,
               currency: 'INR'
             },
             paymentMethod: activeServerTrip.paymentMethod || 'driver_cash',
-            paymentStatus: 'pending',
+            paymentStatus: activeServerTrip.paymentStatus || 'pending',
+            advancePaid: Number(activeServerTrip.advancePaid) || 0,
+            balanceDue: activeServerTrip.balanceDue !== undefined ? Number(activeServerTrip.balanceDue) : fareTotal,
+            paymentTxnId: activeServerTrip.paymentTxnId,
             status: (activeServerTrip.bookingStatus || activeServerTrip.status || 'driver_assigned').toLowerCase() as any,
-            startOtp: activeServerTrip.tripOtp || '1234',
+            startOtp: activeServerTrip.tripOtp || activeServerTrip.startOtp || '',
             createdAt: activeServerTrip.createdAt || new Date().toISOString(),
             updatedAt: activeServerTrip.updatedAt || new Date().toISOString()
           };
           setActiveTrip(mappedTrip);
+        } else if (activeTrip) {
+          // Trip was completed, cancelled, or transferred by Admin to another driver
+          setActiveTrip(null);
+          OfflineVaultService.clearCachedActiveTrip();
         }
       }
     } catch (e) {}

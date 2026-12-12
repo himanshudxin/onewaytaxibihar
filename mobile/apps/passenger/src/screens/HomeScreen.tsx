@@ -71,7 +71,7 @@ const getDynamicDateOptions = () => {
 
     let tag = i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : `${dayName}, ${dateNum} ${monthName}`;
     let sub = i === 0 ? `Today • ${dateNum} ${monthName} (Immediate or anytime)` : i === 1 ? `Tomorrow • ${dateNum} ${monthName} (Early morning or scheduled)` : `Scheduled Outstation Departure`;
-    
+
     options.push({
       label: tag,
       value: tag,
@@ -260,6 +260,8 @@ export const HomeScreen = ({ navigation }: any) => {
       {/* Layer 1: True Full-Bleed 3D Map View (Uber Top Half) */}
       <View style={[styles.mapContainer, { height: mapHeight }]}>
         <UberMapView
+          mapRole="passenger"
+          showNearbyCabs={true}
           originCity={search.origin || 'Patna'}
           destinationCity={search.destination || ''}
           originCoords={search.originCoords}
@@ -835,7 +837,7 @@ export const HomeScreen = ({ navigation }: any) => {
           </View>
         </View>
       </Modal>
-    
+
       {/* Account & Login Drawer Segment (Left Vertical Sidebar) */}
       <Modal
         visible={showAccountDrawer}
@@ -1221,13 +1223,13 @@ const styles = StyleSheet.create({
   floatingMenuBtn: {
     width: 44,
     height: 44,
-    borderRadius: 14,
+    borderRadius: 22,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
+    shadowOpacity: 0.25,
     shadowRadius: 10,
     elevation: 6,
   },

@@ -7,18 +7,22 @@ scripts/
 tests/
 
 # Mobile Builds & Artifacts
-downloads/
 dist-apk/
-*.apk
+/*.apk
+downloads/*.aab
+downloads/admin-latest.apk
 *.aab
 *.ipa
 *.jks
 *.keystore
 
 # Local Development & Backups
+data/db.json*
+data/tunnel.json
 data/backups/
 scratch/
 .git/
+.vercel/
 *.log
 *.tmp
 *.bak

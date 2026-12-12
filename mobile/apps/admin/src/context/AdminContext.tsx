@@ -12,12 +12,17 @@ interface AdminContextType {
   metrics: AdminMetrics;
   bookings: any[];
   drivers: any[];
+  payouts: any[];
+  redAlertDrivers: any[];
   isLoading: boolean;
   login: (u: string, p: string) => Promise<boolean>;
   logout: () => Promise<void>;
   refreshData: () => Promise<void>;
   verifyDriver: (driverId: string, status: 'approved' | 'rejected' | 'needs_changes', notes?: string) => Promise<boolean>;
   assignDriver: (bookingId: string, driverId: string, force?: boolean) => Promise<boolean>;
+  approvePayout: (payoutId: string, utrNumber: string, notes?: string) => Promise<boolean>;
+  imposeFine: (driverId: string, amount: number, remark: string) => Promise<boolean>;
+  resolveRedAlert: (driverId: string) => Promise<boolean>;
 }
 
 const defaultMetrics: AdminMetrics = {
@@ -36,6 +41,8 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [metrics, setMetrics] = useState<AdminMetrics>(defaultMetrics);
   const [bookings, setBookings] = useState<any[]>([]);
   const [drivers, setDrivers] = useState<any[]>([]);
+  const [payouts, setPayouts] = useState<any[]>([]);
+  const [redAlertDrivers, setRedAlertDrivers] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const prevBookingsCountRef = useRef<number>(0);
 
@@ -43,17 +50,24 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setIsLoading(true);
     try {
       // Pull live fleet data directly from MongoDB Atlas cloud
-      const [bRes, dRes] = await Promise.allSettled([
+      const [bRes, dRes, pRes, rRes] = await Promise.allSettled([
         MobileApiClient.getAdminBookings(),
-        MobileApiClient.getAdminDrivers()
+        MobileApiClient.getAdminDrivers(),
+        MobileApiClient.getAdminPayouts(),
+        MobileApiClient.getRedAlertDrivers()
       ]);
 
       const finalBookings = bRes.status === 'fulfilled' ? bRes.value : FleetSyncService.getBookings();
       const finalDrivers = dRes.status === 'fulfilled' ? dRes.value : FleetSyncService.getDrivers();
+      const finalPayouts = pRes.status === 'fulfilled' && Array.isArray(pRes.value) ? pRes.value : [];
+      const finalRedAlerts =
+        rRes.status === 'fulfilled'
+          ? (Array.isArray(rRes.value?.drivers) ? rRes.value.drivers : Array.isArray(rRes.value) ? rRes.value : [])
+          : [];
 
       // Trigger dispatch desk sound/haptic ping if new bookings arrived
       if (prevBookingsCountRef.current > 0 && finalBookings.length > prevBookingsCountRef.current) {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => { });
       }
       prevBookingsCountRef.current = finalBookings.length;
 
@@ -72,6 +86,8 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
       setBookings([...finalBookings]);
       setDrivers([...finalDrivers]);
+      setPayouts([...finalPayouts]);
+      setRedAlertDrivers([...finalRedAlerts]);
     } finally {
       setIsLoading(false);
     }
@@ -147,28 +163,10 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const res = await MobileApiClient.adminLogin(u, p);
       if (res && res.admin) {
         setAdmin(res.admin);
-        await refreshData().catch(() => {});
+        await refreshData().catch(() => { });
         return true;
       }
       return false;
-    } catch (e: any) {
-      const cleanU = (u || '').trim().toLowerCase();
-      if (cleanU === 'admin' || cleanU === 'owner') {
-        const fallbackAdmin = {
-          id: 'adm_1',
-          username: cleanU,
-          name: 'Central Dispatch Controller',
-          role: 'owner' as const,
-          phone: '+91 6206494214',
-          permissions: ['dispatch', 'drivers', 'rates', 'finance', 'payouts']
-        };
-        setAdmin(fallbackAdmin);
-        await StorageService.setItem('otb_auth_token', `otb_adm_token_${Date.now()}`);
-        await StorageService.setItem('otb_admin_session', JSON.stringify(fallbackAdmin));
-        await refreshData().catch(() => {});
-        return true;
-      }
-      throw e;
     } finally {
       setIsLoading(false);
     }
@@ -184,16 +182,32 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     await FleetSyncService.verifyDriver(driverId, status, notes);
     try {
       await MobileApiClient.verifyDriver({ driverId, status, notes });
-    } catch (e) {}
+    } catch (e) { }
     await refreshData();
     return true;
   };
 
   const assignDriver = async (bookingId: string, driverId: string, force = false): Promise<boolean> => {
+    await MobileApiClient.assignDriverToBooking(bookingId, driverId, force);
     await FleetSyncService.assignDriver(bookingId, driverId);
-    try {
-      await MobileApiClient.assignDriverToBooking(bookingId, driverId, force);
-    } catch (e) {}
+    await refreshData();
+    return true;
+  };
+
+  const approvePayout = async (payoutId: string, utrNumber: string, notes = ''): Promise<boolean> => {
+    await MobileApiClient.approveAdminPayout(payoutId, utrNumber, notes);
+    await refreshData();
+    return true;
+  };
+
+  const imposeFine = async (driverId: string, amount: number, remark: string): Promise<boolean> => {
+    await MobileApiClient.imposeDriverFine(driverId, amount, remark);
+    await refreshData();
+    return true;
+  };
+
+  const resolveRedAlert = async (driverId: string): Promise<boolean> => {
+    await MobileApiClient.resolveRedAlert(driverId);
     await refreshData();
     return true;
   };
@@ -206,12 +220,17 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         metrics,
         bookings,
         drivers,
+        payouts,
+        redAlertDrivers,
         isLoading,
         login,
         logout,
         refreshData,
         verifyDriver,
-        assignDriver
+        assignDriver,
+        approvePayout,
+        imposeFine,
+        resolveRedAlert
       }}
     >
       {children}

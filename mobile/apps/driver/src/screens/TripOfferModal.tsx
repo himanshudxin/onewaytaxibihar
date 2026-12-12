@@ -15,7 +15,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useTheme } from '../../../../shared/theme/ThemeContext';
 import { UberMapView } from '../../../../shared/components/UberMapView';
 import { NotificationService } from '../../../../shared/services/notifications';
-import { resolveApiBaseUrl } from '../../../../shared/services/api';
+import { MobileApiClient, resolveApiBaseUrl } from '../../../../shared/services/api';
 import { useDriver } from '../context/DriverContext';
 import { formatCurrency } from '../../../../shared/utils/formatters';
 import {
@@ -65,6 +65,21 @@ interface OfferCardProps {
 const OfferCard: React.FC<OfferCardProps> = ({ offer, onClaim, onReject, colors, isExpanded, onToggle }) => {
   const [claiming, setClaiming] = useState(false);
   const [rejecting, setRejecting] = useState(false);
+  const [secondsLeft, setSecondsLeft] = useState(25);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setSecondsLeft((prev) => {
+        if (prev <= 1) {
+          clearInterval(timer);
+          onReject(offer.bookingId).catch(() => {});
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [offer.bookingId, onReject]);
 
   const handleClaim = async () => {
     setClaiming(true);
@@ -186,6 +201,17 @@ const OfferCard: React.FC<OfferCardProps> = ({ offer, onClaim, onReject, colors,
         </View>
       )}
 
+      {/* 25-Second Offer Countdown Bar */}
+      <View style={{ paddingHorizontal: 12, paddingTop: 4, paddingBottom: 8 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
+          <Text style={{ fontSize: 11, fontWeight: '800', color: '#F59E0B' }}>RESPOND BEFORE TIMEOUT</Text>
+          <Text style={{ fontSize: 12, fontWeight: '900', color: secondsLeft <= 7 ? '#EF4444' : '#F59E0B' }}>{secondsLeft}s</Text>
+        </View>
+        <View style={{ height: 6, backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 3, overflow: 'hidden' }}>
+          <View style={{ height: 6, width: `${Math.round((secondsLeft / 25) * 100)}%`, backgroundColor: secondsLeft <= 7 ? '#EF4444' : '#F59E0B' }} />
+        </View>
+      </View>
+
       {/* Action Buttons */}
       <View style={styles.actionRow}>
         <TouchableOpacity
@@ -233,7 +259,7 @@ export const TripOfferModal = ({ navigation, route }: TripOfferModalProps) => {
   // Legacy single offer support (from DriverContext/FleetSync)
   const legacyOffer = activeOffer;
   const [legacyClaiming, setLegacyClaiming] = useState(false);
-  const [legacyTimeLeft, setLegacyTimeLeft] = useState(legacyOffer?.expiresInSeconds || 30);
+  const [legacyTimeLeft, setLegacyTimeLeft] = useState(legacyOffer?.expiresInSeconds || 25);
 
   // Start alert sound on mount if legacy offer
   useEffect(() => {
@@ -245,11 +271,18 @@ export const TripOfferModal = ({ navigation, route }: TripOfferModalProps) => {
     };
   }, []);
 
-  // Persistent broadcast timer (remains active until accepted or skipped)
+  // Persistent 25s countdown timer with auto-decline
   useEffect(() => {
     if (!legacyOffer) return;
     const timer = setInterval(() => {
-      setLegacyTimeLeft(t => (t > 0 ? t - 1 : 0));
+      setLegacyTimeLeft((t) => {
+        if (t <= 1) {
+          clearInterval(timer);
+          handleLegacyDecline();
+          return 0;
+        }
+        return t - 1;
+      });
     }, 1000);
     return () => clearInterval(timer);
   }, [legacyOffer]);
@@ -315,8 +348,8 @@ export const TripOfferModal = ({ navigation, route }: TripOfferModalProps) => {
           },
           paymentMethod: 'driver_cash',
           paymentStatus: 'pending',
-          status: 'started',
-          startOtp: '4921',
+          status: 'driver_assigned',
+          startOtp: data.booking?.tripOtp || data.booking?.startOtp || '',
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
         });
@@ -335,10 +368,14 @@ export const TripOfferModal = ({ navigation, route }: TripOfferModalProps) => {
   const handleLegacyDecline = () => {
     NotificationService.stopUrgentDispatchAlert();
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    const targetId = legacyOffer?.bookingReference || legacyOffer?.id || '';
+    if (targetId) {
+      MobileApiClient.declineTripOffer(targetId).catch(() => {});
+    }
     fetch(`${resolveApiBaseUrl()}/dispatch/reject-broadcast`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ bookingId: legacyOffer?.bookingReference || legacyOffer?.id, reason: 'DECLINED_BY_DRIVER' }),
+      body: JSON.stringify({ bookingId: targetId, reason: 'DECLINED_BY_DRIVER' }),
     }).catch(() => {});
     setActiveOffer(null);
     navigation.goBack();
@@ -381,6 +418,7 @@ export const TripOfferModal = ({ navigation, route }: TripOfferModalProps) => {
 
   const handleRejectBroadcast = useCallback(async (bookingId: string) => {
     try {
+      await MobileApiClient.declineTripOffer(bookingId).catch(() => {});
       const storage = (await import('../../../../shared/services/storage')).StorageService;
       const token = (await storage.getItem('otb_auth_token')) || (await storage.getItem('driver_token'));
       await fetch(`${resolveApiBaseUrl()}/dispatch/reject-broadcast`, {
@@ -391,7 +429,7 @@ export const TripOfferModal = ({ navigation, route }: TripOfferModalProps) => {
         },
         body: JSON.stringify({ bookingId, reason: 'Driver skipped' }),
       });
-      showToast('Skipped. Trip remains available for other drivers.');
+      showToast('Declined without penalty.');
     } catch {
       showToast('Could not skip. Try again.');
     }
@@ -464,6 +502,17 @@ export const TripOfferModal = ({ navigation, route }: TripOfferModalProps) => {
               height={160}
               interactive={false}
             />
+          </View>
+
+          {/* 25-Second Offer Countdown Bar */}
+          <View style={{ paddingHorizontal: 4, paddingTop: 4, paddingBottom: 8 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
+              <Text style={{ fontSize: 11, fontWeight: '800', color: '#F59E0B' }}>RESPOND BEFORE TIMEOUT</Text>
+              <Text style={{ fontSize: 12, fontWeight: '900', color: legacyTimeLeft <= 7 ? '#EF4444' : '#F59E0B' }}>{legacyTimeLeft}s</Text>
+            </View>
+            <View style={{ height: 6, backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 3, overflow: 'hidden' }}>
+              <View style={{ height: 6, width: `${Math.round((legacyTimeLeft / 25) * 100)}%`, backgroundColor: legacyTimeLeft <= 7 ? '#EF4444' : '#F59E0B' }} />
+            </View>
           </View>
 
           {/* Action Buttons */}
@@ -620,6 +669,7 @@ const styles = StyleSheet.create({
   actionRow: { flexDirection: 'row', gap: 12, padding: 12 },
   rejectBtn: {
     flex: 1,
+    minHeight: 54,
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
@@ -631,6 +681,7 @@ const styles = StyleSheet.create({
   rejectText: { fontSize: 14, fontWeight: '800' },
   claimBtn: {
     flex: 2,
+    minHeight: 54,
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',

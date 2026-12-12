@@ -5,7 +5,7 @@ import Constants from 'expo-constants';
 import { useTheme } from '../theme/ThemeContext';
 import { getCityCoordinates, LatLng } from '../utils/biharGeo';
 import { getRoadCorridorWithFallback, TollPlaza } from '../utils/biharRoadCorridors';
-import { Crosshair, Plus, Minus, Layers, ShieldCheck } from 'lucide-react-native';
+import { Crosshair, Plus, Minus, Layers, ShieldCheck, Navigation } from 'lucide-react-native';
 
 /**
  * GOOGLE MAPS API KEY CONFIGURATION:
@@ -56,6 +56,8 @@ export interface UberMapViewProps {
   onRecenterPress?: () => void;
   isExpanded?: boolean;
   onToggleExpand?: (expanded: boolean) => void;
+  mapRole?: 'passenger' | 'driver';
+  pickupLabel?: string;
 }
 
 function extractCleanCity(cityOrAddress: string): string {
@@ -98,6 +100,8 @@ export const UberMapView: React.FC<UberMapViewProps> = ({
   onLocationSelected,
   onRouteCalculated,
   onRecenterPress,
+  mapRole = 'passenger',
+  pickupLabel,
 }) => {
   const { colors, isDark } = useTheme();
   const webViewRef = useRef<any>(null);
@@ -248,11 +252,11 @@ export const UberMapView: React.FC<UberMapViewProps> = ({
       background: ${isDark ? '#090D16' : '#F8FAFC'};
     }
 
-    /* Obsidian Dark Shader on 100% Free OpenStreetMap */
+    /* Google / inDrive Street Vector Dark & Light Palette */
     ${isDark ? `
     #map:not(.satellite-mode) .leaflet-tile-pane,
     #native-tile-grid:not(.satellite-mode) {
-      filter: invert(100%) hue-rotate(180deg) brightness(84%) contrast(95%) saturate(70%);
+      filter: invert(90%) hue-rotate(180deg) brightness(90%) contrast(106%) saturate(135%);
     }
     ` : ''}
 
@@ -274,12 +278,12 @@ export const UberMapView: React.FC<UberMapViewProps> = ({
     }
 
     .leaflet-container {
-      background: ${isDark ? '#090D16' : '#F8FAFC'};
+      background: ${isDark ? '#1B2330' : '#EEF2F6'};
       font-family: inherit;
     }
 
     /* ========================================================================= */
-    /* LUXURY UBER LIVE MOVING GPS PIN & DIRECTIONAL BEAM                         */
+    /* INDRIVE / GOOGLE MAPS STYLE LIVE GPS PICKUP CALLOUT & GLOWING BLUE DOT    */
     /* ========================================================================= */
     .uber-doorstep-pin {
       position: relative;
@@ -292,30 +296,123 @@ export const UberMapView: React.FC<UberMapViewProps> = ({
       transition: transform 0.6s cubic-bezier(0.25, 0.1, 0.25, 1);
     }
 
+    .callout-card {
+      background: ${isDark ? '#1A1E26' : '#FFFFFF'};
+      border: 1px solid ${isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(15, 23, 42, 0.12)'};
+      border-radius: 12px;
+      padding: 7px 12px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+      margin-bottom: 6px;
+      display: flex;
+      flex-direction: column;
+      min-width: 112px;
+      white-space: nowrap;
+    }
+    .callout-sub {
+      font-size: 10px;
+      font-weight: 600;
+      color: ${isDark ? '#94A3B8' : '#64748B'};
+      margin-bottom: 1px;
+    }
+    .callout-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: ${isDark ? '#FFFFFF' : '#0F172A'};
+    }
+    .callout-chevron {
+      color: ${isDark ? '#CBD5E1' : '#475569'};
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .pin-square-badge {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: #FFFFFF;
+      border: 2px solid ${isDark ? '#0F172A' : '#E2E8F0'};
+      box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 4px;
+      z-index: 6;
+    }
+    .pin-square-badge.driver-mode {
+      background: #059669;
+      border-color: #FFFFFF;
+    }
+
+    .pin-beacon {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #3B82F6;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 0 0 10px rgba(59, 130, 246, 0.25), 0 4px 12px rgba(0,0,0,0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      z-index: 5;
+    }
+
+    .pin-beacon.drop-beacon {
+      background: #EF4444;
+      box-shadow: 0 0 0 8px rgba(239, 68, 68, 0.25), 0 4px 12px rgba(0,0,0,0.45);
+    }
+
+    .walk-chip {
+      margin-top: 5px;
+      background: #FFFFFF;
+      color: #0F172A;
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 12px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.35);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      z-index: 6;
+    }
+
+    .nearby-ring-dot {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: ${isDark ? '#1E242E' : '#334155'};
+      border: 3px solid #E2E8F0;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.45);
+    }
+
     .uber-pill-badge {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      background: ${isDark ? 'rgba(11, 15, 25, 0.94)' : 'rgba(255, 255, 255, 0.96)'};
+      background: ${isDark ? 'rgba(26, 30, 38, 0.96)' : 'rgba(255, 255, 255, 0.96)'};
       border: 1px solid ${isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(0, 0, 0, 0.12)'};
-      border-radius: 20px;
-      padding: 5px 12px;
-      box-shadow: 0 4px 14px rgba(0,0,0,0.4);
-      margin-bottom: 4px;
-      backdrop-filter: blur(10px);
+      border-radius: 14px;
+      padding: 6px 12px;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.4);
+      margin-bottom: 6px;
       white-space: nowrap;
     }
 
     .uber-pill-badge.drop-pill {
-      border-color: ${isDark ? 'rgba(239, 68, 68, 0.4)' : 'rgba(239, 68, 68, 0.3)'};
+      border-color: ${isDark ? 'rgba(239, 68, 68, 0.45)' : 'rgba(239, 68, 68, 0.35)'};
     }
 
     .badge-dot {
       width: 7px;
       height: 7px;
       border-radius: 50%;
-      background: #10B981;
-      box-shadow: 0 0 8px #10B981;
+      background: #3B82F6;
+      box-shadow: 0 0 8px #3B82F6;
     }
 
     .badge-dot.drop-dot {
@@ -327,7 +424,7 @@ export const UberMapView: React.FC<UberMapViewProps> = ({
     .badge-label {
       font-size: 10px;
       font-weight: 800;
-      color: #10B981;
+      color: #3B82F6;
       letter-spacing: 0.8px;
     }
 
@@ -336,33 +433,15 @@ export const UberMapView: React.FC<UberMapViewProps> = ({
     }
 
     .badge-city {
-      font-size: 10px;
+      font-size: 10.5px;
       font-weight: 700;
       color: ${isDark ? '#F8FAFC' : '#0F172A'};
-      letter-spacing: 0.4px;
-    }
-
-    .pin-beacon {
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
-      background: #10B981;
-      border: 3.5px solid #FFFFFF;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.45);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-      z-index: 5;
-    }
-
-    .pin-beacon.drop-beacon {
-      background: #EF4444;
+      letter-spacing: 0.3px;
     }
 
     .beacon-core {
-      width: 6px;
-      height: 6px;
+      width: 4px;
+      height: 4px;
       border-radius: 50%;
       background: #FFFFFF;
     }
@@ -374,10 +453,8 @@ export const UberMapView: React.FC<UberMapViewProps> = ({
       border-right: 5px solid transparent;
       border-top: 6px solid #FFFFFF;
       margin-top: -1px;
-      filter: drop-shadow(0 2px 2px rgba(0,0,0,0.3));
     }
 
-    /* Directional Navigation Beam (oriented by live compass heading) */
     .nav-heading-beam {
       position: absolute;
       top: 10px;
@@ -386,24 +463,22 @@ export const UberMapView: React.FC<UberMapViewProps> = ({
       height: 0;
       border-left: 14px solid transparent;
       border-right: 14px solid transparent;
-      border-top: 34px solid rgba(16, 185, 129, 0.4);
+      border-top: 34px solid rgba(59, 130, 246, 0.45);
       transform-origin: 50% 0%;
       pointer-events: none;
-      filter: drop-shadow(0 0 6px rgba(16, 185, 129, 0.5));
       transition: transform 0.4s ease-out;
       opacity: 0;
       z-index: 3;
     }
 
-    /* Doorstep radar pulse ring (ONLY active when locating without destination) */
     .sonar-ring {
       position: absolute;
-      bottom: -12px;
+      bottom: -8px;
       left: 50%;
       width: 44px;
       height: 44px;
       border-radius: 50%;
-      border: 2px solid rgba(16, 185, 129, 0.7);
+      border: 2px solid rgba(59, 130, 246, 0.65);
       transform: translate(-50%, 50%);
       animation: uberSonar 2.2s infinite ease-out;
       pointer-events: none;
@@ -415,14 +490,8 @@ export const UberMapView: React.FC<UberMapViewProps> = ({
     }
 
     @keyframes uberSonar {
-      0% {
-        transform: translate(-50%, 50%) scale(0.35);
-        opacity: 0.9;
-      }
-      100% {
-        transform: translate(-50%, 50%) scale(2.2);
-        opacity: 0;
-      }
+      0% { transform: translate(-50%, 50%) scale(0.35); opacity: 0.9; }
+      100% { transform: translate(-50%, 50%) scale(2.2); opacity: 0; }
     }
 
     /* ========================================================================= */
@@ -514,6 +583,9 @@ export const UberMapView: React.FC<UberMapViewProps> = ({
     var defaultZoom = ${zoomLevel || 17};
     var originCityName = "${origDisplayName}";
     var destCityName = "${destDisplayName}";
+    var mapRole = "${mapRole}";
+    var pickupCalloutSub = "${pickupLabel ? pickupLabel : (mapRole === 'driver' ? 'Active Driver GPS' : 'Pickup point')}";
+    var showNearbyDots = ${showNearbyCabs ? 'true' : 'false'};
 
     var mapInstance = null;
     var gmapInstance = null;
@@ -740,16 +812,23 @@ export const UberMapView: React.FC<UberMapViewProps> = ({
           if (nativeGrid) nativeGrid.style.display = 'none';
         });
 
-        // LUXURY UBER LIVE GPS MOVING PICKUP PIN
+        // INDRIVE / GOOGLE MAPS STYLE LIVE PICKUP CALLOUT & GLOWING BLUE DOT
+        var pinSvg = mapRole === 'driver'
+          ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.5"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>'
+          : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0F172A" stroke-width="2.4"><circle cx="12" cy="5" r="2.2"/><path d="M9 20l2-6 3 3v4M13 10l-3 1-2 4M14 10l3 2"/></svg>';
+
         var pickupHtml = '<div class="uber-doorstep-pin" id="uber-pickup-pin">' +
           '<div class="nav-heading-beam" id="nav-heading-beam"></div>' +
-          '<div class="uber-pill-badge pickup-pill">' +
-            '<span class="badge-dot pickup-dot"></span>' +
-            '<span class="badge-label">PICKUP</span>' +
-            '<span class="badge-city" id="pickup-city-label">' + originCityName + '</span>' +
+          '<div class="callout-card">' +
+            '<span class="callout-sub">' + pickupCalloutSub + '</span>' +
+            '<div class="callout-title-row">' +
+              '<span id="pickup-city-label">' + originCityName + '</span>' +
+              '<span class="callout-chevron">›</span>' +
+            '</div>' +
           '</div>' +
-          '<div class="pin-beacon pickup-beacon"><div class="beacon-core"></div></div>' +
-          '<div class="pin-pointer"></div>' +
+          '<div class="pin-square-badge ' + (mapRole === 'driver' ? 'driver-mode' : '') + '">' + pinSvg + '</div>' +
+          '<div class="pin-beacon"><div class="beacon-core"></div></div>' +
+          (!hasDest ? '<div class="walk-chip">' + (mapRole === 'driver' ? 'GPS Live' : '6 m') + '</div>' : '') +
           (!hasDest ? '<div class="sonar-ring"></div><div class="sonar-ring ring-2"></div>' : '') +
           '</div>';
 
@@ -760,6 +839,22 @@ export const UberMapView: React.FC<UberMapViewProps> = ({
           iconAnchor: [0, 0]
         });
         pickupMarker = L.marker([origin.lat, origin.lng], { icon: pickupIcon, zIndexOffset: 1000 }).addTo(mapInstance);
+
+        if (!hasDest && showNearbyDots) {
+          var ringOffsets = [
+            [0.0022, -0.0018], [0.0016, 0.0021], [-0.0018, 0.0022],
+            [-0.0024, -0.0014], [0.0005, 0.0029], [-0.0006, -0.0028]
+          ];
+          ringOffsets.forEach(function(off) {
+            var dotIcon = L.divIcon({
+              className: 'nearby-ring-wrap',
+              html: '<div class="nearby-ring-dot"></div>',
+              iconSize: [14, 14],
+              iconAnchor: [7, 7]
+            });
+            L.marker([origin.lat + off[0], origin.lng + off[1]], { icon: dotIcon, interactive: false }).addTo(mapInstance);
+          });
+        }
 
         // LUXURY UBER DROP PIN & HIGHWAY ROUTE
         if (hasDest && dest) {
@@ -1033,7 +1128,7 @@ export const UberMapView: React.FC<UberMapViewProps> = ({
   </script>
 </body>
 </html>`;
-  }, [cleanOrigin, cleanDest, isDark, activeGmapsKey, zoomLevel, originCity, destinationCity, roadCorridor]);
+  }, [cleanOrigin, cleanDest, isDark, activeGmapsKey, zoomLevel, originCity, destinationCity, roadCorridor, mapRole, pickupLabel, showNearbyCabs]);
 
   const handleToggleLayer = () => {
     const nextState = !isSatellite;
@@ -1110,7 +1205,7 @@ export const UberMapView: React.FC<UberMapViewProps> = ({
       {interactive && (
         <View style={styles.controlsColumn}>
           <TouchableOpacity
-            style={[styles.controlBtn, { backgroundColor: isSatellite ? colors.primary : colors.surface, borderColor: colors.border }]}
+            style={[styles.controlBtn, { backgroundColor: isSatellite ? colors.primary : (isDark ? '#1A1E26' : '#FFFFFF'), borderColor: isDark ? 'rgba(255,255,255,0.14)' : '#CBD5E1' }]}
             onPress={handleToggleLayer}
             activeOpacity={0.8}
             accessibilityLabel="Toggle Satellite Layer"
@@ -1119,16 +1214,7 @@ export const UberMapView: React.FC<UberMapViewProps> = ({
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.controlBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}
-            onPress={handleRecenter}
-            activeOpacity={0.8}
-            accessibilityLabel="Recenter Location"
-          >
-            <Crosshair size={16} color={colors.primary} />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.controlBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}
+            style={[styles.controlBtn, { backgroundColor: isDark ? '#1A1E26' : '#FFFFFF', borderColor: isDark ? 'rgba(255,255,255,0.14)' : '#CBD5E1' }]}
             onPress={handleZoomIn}
             activeOpacity={0.8}
             accessibilityLabel="Zoom In"
@@ -1137,12 +1223,21 @@ export const UberMapView: React.FC<UberMapViewProps> = ({
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.controlBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}
+            style={[styles.controlBtn, { backgroundColor: isDark ? '#1A1E26' : '#FFFFFF', borderColor: isDark ? 'rgba(255,255,255,0.14)' : '#CBD5E1' }]}
             onPress={handleZoomOut}
             activeOpacity={0.8}
             accessibilityLabel="Zoom Out"
           >
             <Minus size={16} color={colors.text} />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.recenterBtn, { backgroundColor: isDark ? '#1A1E26' : '#FFFFFF', borderColor: isDark ? 'rgba(255,255,255,0.16)' : '#CBD5E1' }]}
+            onPress={handleRecenter}
+            activeOpacity={0.8}
+            accessibilityLabel="Recenter Location"
+          >
+            <Navigation size={18} color={isDark ? '#FFFFFF' : '#0F172A'} />
           </TouchableOpacity>
         </View>
       )}
@@ -1181,6 +1276,19 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.18,
     shadowRadius: 4,
+  },
+  recenterBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 1,
+    elevation: 6,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.28,
+    shadowRadius: 6,
   },
   topBadgesContainer: {
     position: 'absolute',

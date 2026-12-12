@@ -2,6 +2,8 @@ User-agent: *
 Allow: /
 Disallow: /admin
 Disallow: /admin.html
+Disallow: /three-apps-preview
+Disallow: /three-apps-preview.html
 Disallow: /data/
 Disallow: /api/
 

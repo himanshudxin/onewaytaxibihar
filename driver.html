@@ -1,10 +1,12 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>OneWay Driver Partner App | OneWayTaxiBihar</title>
-  
+
   <!-- Dedicated Driver Partner PWA Manifest & App Launcher Icons -->
   <link rel="manifest" href="/driver-manifest.json">
   <link rel="icon" type="image/svg+xml" href="/driver-icon.svg">
@@ -31,6 +33,7 @@
       --driver-primary: #10b981;
       --driver-accent: #f97316;
     }
+
     body.driver-body {
       background: var(--driver-bg);
       color: var(--driver-text);
@@ -41,6 +44,7 @@
       display: flex;
       flex-direction: column;
     }
+
     .driver-topbar {
       background: #047857;
       color: white;
@@ -52,6 +56,7 @@
       align-items: center;
       text-align: center;
     }
+
     .driver-navbar {
       background: rgba(19, 27, 46, 0.95);
       border-bottom: 1px solid var(--driver-border);
@@ -64,6 +69,7 @@
       z-index: 100;
       backdrop-filter: blur(10px);
     }
+
     .driver-brand {
       display: flex;
       align-items: center;
@@ -72,6 +78,7 @@
       font-weight: 800;
       color: #34d399;
     }
+
     .driver-container {
       max-width: 620px;
       margin: 0 auto;
@@ -80,14 +87,16 @@
       padding: 16px;
       flex: 1;
     }
+
     .driver-login-box {
       background: var(--driver-card);
       border: 1px solid var(--driver-border);
       border-radius: 16px;
       padding: 24px;
       margin-top: 14px;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
     }
+
     .auth-tab-bar {
       display: flex;
       background: #090d16;
@@ -97,6 +106,7 @@
       margin-bottom: 20px;
       gap: 4px;
     }
+
     .auth-tab-btn {
       flex: 1;
       padding: 10px 8px;
@@ -113,15 +123,18 @@
       justify-content: center;
       gap: 6px;
     }
+
     .auth-tab-btn.active {
       background: #10b981;
       color: white;
       box-shadow: 0 2px 10px rgba(16, 185, 129, 0.35);
     }
+
     .form-group-driver {
       margin-bottom: 14px;
       text-align: left;
     }
+
     .form-group-driver label {
       display: block;
       font-size: 11px;
@@ -131,6 +144,7 @@
       margin-bottom: 5px;
       letter-spacing: 0.5px;
     }
+
     .form-group-driver input,
     .form-group-driver select {
       width: 100%;
@@ -144,18 +158,21 @@
       outline: none;
       transition: border 0.2s;
     }
+
     .form-group-driver input:focus,
     .form-group-driver select:focus {
       border-color: #10b981;
     }
+
     .driver-trip-card {
       background: var(--driver-card);
       border: 1px solid var(--driver-border);
       border-radius: 14px;
       padding: 18px;
       margin-bottom: 16px;
-      box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
     }
+
     .driver-stepper {
       display: flex;
       align-items: center;
@@ -166,6 +183,7 @@
       border-radius: 8px;
       padding: 8px 10px;
     }
+
     .step-item {
       font-size: 10px;
       font-weight: 700;
@@ -174,33 +192,374 @@
       align-items: center;
       gap: 4px;
     }
+
     .step-item.active {
       color: #f97316;
     }
+
     .step-item.completed {
       color: #34d399;
     }
+
     .driver-step-btn {
       width: 100%;
-      padding: 14px;
-      border-radius: 10px;
-      font-size: 14px;
-      font-weight: 800;
+      min-height: 54px;
+      padding: 14px 18px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 900;
       border: none;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
+      gap: 10px;
       text-transform: uppercase;
       letter-spacing: 0.5px;
       transition: all 0.2s ease;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
     }
-    .btn-step-accept { background: #059669; color: white; }
-    .btn-step-way { background: #d97706; color: white; }
-    .btn-step-arrived { background: #8b5cf6; color: white; }
-    .btn-step-start { background: #10b981; color: white; }
-    .btn-step-complete { background: #047857; color: white; }
+
+    .driver-step-btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-step-accept {
+      background: #059669;
+      color: white;
+      min-height: 54px;
+    }
+
+    .btn-step-decline {
+      background: #334155;
+      color: #cbd5e1;
+      min-height: 54px;
+      border: 1px solid #475569;
+    }
+
+    .btn-step-way {
+      background: #d97706;
+      color: white;
+      min-height: 54px;
+    }
+
+    .btn-step-arrived {
+      background: #8b5cf6;
+      color: white;
+      min-height: 54px;
+    }
+
+    .btn-step-start {
+      background: #10b981;
+      color: white;
+      min-height: 54px;
+    }
+
+    .btn-step-complete {
+      background: #047857;
+      color: white;
+      min-height: 54px;
+    }
+
+    /* Swipe-To-Confirm Slider (Prevents accidental bumps on Bihar highways) */
+    .swipe-slider-track {
+      position: relative;
+      width: 100%;
+      height: 56px;
+      background: #0f172a;
+      border: 2px solid #10b981;
+      border-radius: 28px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      touch-action: none;
+      cursor: pointer;
+      box-shadow: 0 4px 15px rgba(16, 185, 129, 0.2);
+    }
+
+    .swipe-slider-thumb {
+      position: absolute;
+      left: 4px;
+      top: 4px;
+      width: 48px;
+      height: 48px;
+      border-radius: 24px;
+      background: #10b981;
+      color: white;
+      font-size: 20px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+      transition: transform 0.05s linear;
+      z-index: 2;
+    }
+
+    .swipe-slider-text {
+      color: #34d399;
+      font-size: 13.5px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* Preset Hindi Message Chips */
+    .preset-chips-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 10px 0;
+    }
+
+    .preset-chip {
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #e2e8f0;
+      padding: 6px 12px;
+      border-radius: 16px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.15s ease;
+    }
+
+    .preset-chip:active {
+      background: #10b981;
+      color: white;
+      border-color: #10b981;
+    }
+
+    /* Red Alert & Warning Banners (Executive Sleek Style) */
+    .driver-red-alert-banner {
+      background: rgba(220, 38, 38, 0.12);
+      border: 1px solid rgba(220, 38, 38, 0.35);
+      border-left: 4px solid #dc2626;
+      color: #fecaca;
+      padding: 12px 14px;
+      border-radius: 14px;
+      margin-bottom: 14px;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+    }
+
+    .driver-warning-banner {
+      background: rgba(217, 119, 6, 0.12);
+      border: 1px solid rgba(217, 119, 6, 0.35);
+      border-left: 4px solid #f59e0b;
+      color: #fde68a;
+      padding: 12px 14px;
+      border-radius: 14px;
+      margin-bottom: 14px;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    body.light-theme .driver-red-alert-banner {
+      background: #fef2f2;
+      color: #991b1b;
+    }
+
+    body.light-theme .driver-warning-banner {
+      background: #fffbeb;
+      color: #92400e;
+    }
+
+    /* Light Theme (High Contrast Day Mode) */
+    body.light-theme {
+      --driver-bg: #f1f5f9;
+      --driver-card: #ffffff;
+      --driver-border: #cbd5e1;
+      --driver-text: #0f172a;
+    }
+
+    body.light-theme .driver-navbar {
+      background: rgba(255, 255, 255, 0.95);
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    body.light-theme .driver-navbar span {
+      color: #0f172a !important;
+    }
+
+    body.light-theme .driver-navbar span[style*="#34d399"] {
+      color: #059669 !important;
+    }
+
+    body.light-theme .driver-topbar {
+      background: #059669;
+    }
+
+    body.light-theme .driver-tab-pill {
+      background: #f8fafc;
+      color: #475569;
+      border-color: #cbd5e1;
+    }
+
+    body.light-theme .driver-tab-pill.active {
+      background: #059669;
+      color: white;
+    }
+
+    body.light-theme .driver-trip-card {
+      background: #ffffff !important;
+      color: #0f172a !important;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+    }
+
+    body.light-theme .driver-trip-card h4,
+    body.light-theme .driver-trip-card strong {
+      color: #0f172a !important;
+    }
+
+    body.light-theme .driver-stats-strip,
+    body.light-theme .driver-info-box {
+      background: #f8fafc !important;
+      border-color: #cbd5e1 !important;
+      color: #1e293b !important;
+    }
+
+    body.light-theme .preset-chip {
+      background: #e2e8f0;
+      border-color: #cbd5e1;
+      color: #0f172a;
+    }
+
+    body.light-theme .swipe-slider-track {
+      background: #ecfdf5;
+    }
+
+    body.light-theme .swipe-slider-text {
+      color: #047857;
+    }
+
+    .driver-otp-input {
+      width: 100%;
+      height: 58px;
+      background: #090d16;
+      border: 2px solid #f59e0b;
+      border-radius: 12px;
+      color: #ffffff;
+      font-size: 26px;
+      font-weight: 900;
+      letter-spacing: 12px;
+      text-align: center;
+      font-family: 'Courier New', monospace;
+      margin-bottom: 12px;
+      outline: none;
+    }
+
+    .driver-otp-input:focus {
+      border-color: #10b981;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25);
+    }
+
+    body.light-theme .driver-otp-input {
+      background: #ffffff;
+      color: #0f172a;
+    }
+
+    .offer-timer-bar-wrap {
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 4px;
+      overflow: hidden;
+      margin: 8px 0 10px 0;
+    }
+
+    .offer-timer-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #ef4444, #f59e0b);
+      transition: width 0.9s linear;
+    }
+
+    .driver-drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(4px);
+      z-index: 10050;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .driver-drawer-backdrop.open {
+      display: flex;
+    }
+
+    .driver-drawer-sheet {
+      width: 100%;
+      max-width: 540px;
+      background: #0f172a;
+      border-top: 2px solid #1e293b;
+      border-radius: 22px 22px 0 0;
+      padding: 20px 18px 28px;
+      color: #f8fafc;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .driver-modal-center {
+      width: 92%;
+      max-width: 440px;
+      background: #0f172a;
+      border: 1.5px solid #334155;
+      border-radius: 20px;
+      padding: 22px;
+      color: #f8fafc;
+      margin: auto;
+    }
+
+    .cancel-reason-opt {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1.5px solid #1e293b;
+      background: #090d16;
+      margin-bottom: 8px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 13.5px;
+    }
+
+    .cancel-reason-opt input {
+      width: 18px;
+      height: 18px;
+      accent-color: #ef4444;
+    }
+
+    .offline-sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid #f59e0b;
+      color: #fbbf24;
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+
     .btn-call-customer {
       background: #10b981;
       color: white;
@@ -213,6 +572,7 @@
       align-items: center;
       gap: 6px;
     }
+
     .btn-nav-map {
       background: #f97316;
       color: white;
@@ -225,6 +585,7 @@
       align-items: center;
       gap: 6px;
     }
+
     .driver-tab-pill {
       background: var(--driver-card);
       border: 1px solid var(--driver-border);
@@ -235,11 +596,13 @@
       font-weight: 700;
       cursor: pointer;
     }
+
     .driver-tab-pill.active {
       background: #059669;
       color: white;
       border-color: #34d399;
     }
+
     .driver-alert-btn {
       display: inline-flex;
       align-items: center;
@@ -254,27 +617,40 @@
       color: #34d399;
       transition: all 0.2s ease;
     }
+
     .driver-alert-btn.inactive {
       background: rgba(239, 68, 68, 0.1);
       border-color: rgba(239, 68, 68, 0.3);
       color: #f87171;
     }
+
     .hud-indicator {
       width: 7px;
       height: 7px;
       border-radius: 50%;
       display: inline-block;
     }
+
     .hud-pulse-driver {
       background: #34d399;
       box-shadow: 0 0 0 rgba(52, 211, 153, 0.7);
       animation: pulseDriverIndicator 1.8s infinite;
     }
+
     @keyframes pulseDriverIndicator {
-      0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7); }
-      70% { box-shadow: 0 0 0 6px rgba(52, 211, 153, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+      0% {
+        box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7);
+      }
+
+      70% {
+        box-shadow: 0 0 0 6px rgba(52, 211, 153, 0);
+      }
+
+      100% {
+        box-shadow: 0 0 0 0 rgba(52, 211, 153, 0);
+      }
     }
+
     #driver-live-alerts-hud {
       position: fixed;
       top: 64px;
@@ -287,6 +663,7 @@
       width: calc(100% - 32px);
       pointer-events: none;
     }
+
     .driver-hud-toast {
       pointer-events: auto;
       background: rgba(19, 27, 46, 0.96);
@@ -296,6 +673,7 @@
       padding: 14px 16px;
       box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5), 0 0 20px rgba(16, 185, 129, 0.2);
     }
+
     @media (max-width: 768px) {
       .driver-navbar {
         flex-direction: column !important;
@@ -303,6 +681,7 @@
         gap: 8px !important;
         padding: 10px 14px !important;
       }
+
       .driver-container {
         padding: 12px 10px !important;
       }
@@ -310,16 +689,20 @@
   </style>
   <script src="/js/error-tracker.js"></script>
 </head>
+
 <body class="driver-body">
 
   <!-- Verified Onboarding & Dispatch Hotline Banner -->
   <div class="driver-topbar">
     <div style="display: flex; align-items: center; gap: 8px;">
       <span>Chauffeur Hotline: <strong>+91 6206494214</strong></span>
-      <button type="button" id="btn-install-driver-app-top" style="display: none; background: #fbbf24; color: #090d16; border: none; font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 12px; cursor: pointer;">📲 Install Driver App</button>
+      <button type="button" id="btn-install-driver-app-top"
+        style="display: none; background: #fbbf24; color: #090d16; border: none; font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 12px; cursor: pointer;">📲
+        Install Driver App</button>
     </div>
     <div style="display: flex; align-items: center; gap: 10px;">
-      <a href="https://wa.me/916206494214?text=Hi%20OneWayTaxiBihar%20Dispatch,%20I%20am%20a%20driver%20partner%20requesting%20online%20verification." target="_blank" rel="noopener noreferrer" style="color: #a7f3d0; text-decoration: underline; font-weight: 800;">
+      <a href="https://wa.me/916206494214?text=Hi%20OneWayTaxiBihar%20Dispatch,%20I%20am%20a%20driver%20partner%20requesting%20online%20verification."
+        target="_blank" rel="noopener noreferrer" style="color: #a7f3d0; text-decoration: underline; font-weight: 800;">
         WhatsApp KYC ➔
       </a>
       <a href="/" style="color: #cbd5e1; text-decoration: none; font-weight: 700; font-size: 11px;">
@@ -332,20 +715,35 @@
   <div id="driver-login-view" style="display: none; padding: 16px;">
     <div class="driver-login-box">
       <!-- Prominent Install Driver App Banner -->
-      <div id="driver-install-banner-box" style="display: none; background: rgba(245, 158, 11, 0.12); border: 1.5px solid #f59e0b; border-radius: 12px; padding: 12px 14px; margin-bottom: 16px; text-align: center;">
-        <div style="font-size: 13px; font-weight: 800; color: #fbbf24; margin-bottom: 4px;">📲 Install Driver App on Your Phone</div>
-        <div style="font-size: 11px; color: #cbd5e1; margin-bottom: 8px;">Add the dedicated Chauffeur Partner App to your Android home screen for instant dispatch notifications.</div>
-        <button type="button" id="btn-install-driver-app-main" style="background: #f59e0b; color: #090d16; border: none; font-weight: 900; font-size: 12px; padding: 8px 18px; border-radius: 20px; cursor: pointer; box-shadow: 0 4px 12px rgba(245, 158, 11, 0.35);">
+      <div id="driver-install-banner-box"
+        style="display: none; background: rgba(245, 158, 11, 0.12); border: 1.5px solid #f59e0b; border-radius: 12px; padding: 12px 14px; margin-bottom: 16px; text-align: center;">
+        <div style="font-size: 13px; font-weight: 800; color: #fbbf24; margin-bottom: 4px;">📲 Install Driver App on
+          Your Phone</div>
+        <div style="font-size: 11px; color: #cbd5e1; margin-bottom: 8px;">Add the dedicated Chauffeur Partner App to
+          your Android home screen for instant dispatch notifications.</div>
+        <button type="button" id="btn-install-driver-app-main"
+          style="background: #f59e0b; color: #090d16; border: none; font-weight: 900; font-size: 12px; padding: 8px 18px; border-radius: 20px; cursor: pointer; box-shadow: 0 4px 12px rgba(245, 158, 11, 0.35);">
           Install Driver Partner App ➔
         </button>
       </div>
 
+      <div style="display: flex; align-items: center; justify-content: center; gap: 10px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.35); border-radius: 12px; padding: 10px 14px; margin-bottom: 16px; flex-wrap: wrap;">
+        <span style="font-size: 12px; font-weight: 800; color: #34d399;">📲 Download Driver Android App (APK)</span>
+        <a href="/downloads/driver-latest.apk" download style="background: #10b981; color: #090d16; text-decoration: none; font-weight: 900; font-size: 12px; padding: 6px 14px; border-radius: 999px;">
+          Download APK ➔
+        </a>
+        <a href="/app-download.html" style="font-size: 11px; color: #cbd5e1; text-decoration: underline; font-weight: 700;">All Apps</a>
+      </div>
+
       <div style="text-align: center; margin-bottom: 20px;">
-        <div style="width: 52px; height: 52px; margin: 0 auto 12px; border-radius: 14px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 18px rgba(5, 150, 105, 0.35);">
-          <img src="driver-icon.svg" alt="OneWayTaxiBihar Driver Partner" width="52" height="52" style="width: 52px; height: 52px; object-fit: contain; display: block; border-radius: 14px;">
+        <div
+          style="width: 52px; height: 52px; margin: 0 auto 12px; border-radius: 14px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 18px rgba(5, 150, 105, 0.35);">
+          <img src="driver-icon.svg" alt="OneWayTaxiBihar Driver Partner" width="52" height="52"
+            style="width: 52px; height: 52px; object-fit: contain; display: block; border-radius: 14px;">
         </div>
         <h2 style="font-size: 20px; font-weight: 900; margin: 0; color: #f8fafc;">Chauffeur Fleet Partner</h2>
-        <p style="font-size: 12px; color: #94a3b8; margin-top: 4px; letter-spacing: 0.5px;">ONEWAY TAXI BIHAR DRIVER NETWORK</p>
+        <p style="font-size: 12px; color: #94a3b8; margin-top: 4px; letter-spacing: 0.5px;">ONEWAY TAXI BIHAR DRIVER
+          NETWORK</p>
       </div>
 
       <!-- Auth Switcher Tabs -->
@@ -367,33 +765,41 @@
 
         <div class="form-group-driver" style="margin-bottom: 12px;">
           <label>4-DIGIT SECURITY PIN</label>
-          <input type="password" id="driver-pin-input" placeholder="Enter 4-digit PIN (default: last 4 digits)" maxlength="6">
+          <input type="password" id="driver-pin-input" placeholder="Enter 4-digit PIN (default: last 4 digits)"
+            maxlength="6">
           <div style="font-size: 11px; color: #94a3b8; margin-top: 4px;">
             First time? Use the <strong>last 4 digits of your phone number</strong> as PIN.
           </div>
         </div>
 
-        <button type="button" id="btn-driver-login-submit" onclick="handleDriverLogin()" style="width: 100%; padding: 14px; background: #10b981; color: white; font-weight: 800; border: none; border-radius: 8px; font-size: 15px; cursor: pointer;">
+        <button type="button" id="btn-driver-login-submit" onclick="handleDriverLogin()"
+          style="width: 100%; padding: 14px; background: #10b981; color: white; font-weight: 800; border: none; border-radius: 8px; font-size: 15px; cursor: pointer;">
           Log In to Driver Console →
         </button>
 
-        <button type="button" id="btn-driver-quick-access" onclick="quickChauffeurLogin()" style="width: 100%; margin-top: 10px; padding: 12px; background: rgba(16, 185, 129, 0.15); border: 1.5px solid #10b981; color: #34d399; font-weight: 800; border-radius: 8px; font-size: 13.5px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;">
+        <button type="button" id="btn-driver-quick-access" onclick="quickChauffeurLogin()"
+          style="width: 100%; margin-top: 10px; padding: 12px; background: rgba(16, 185, 129, 0.15); border: 1.5px solid #10b981; color: #34d399; font-weight: 800; border-radius: 8px; font-size: 13.5px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;">
           ⚡ 1-Click Chauffeur Cockpit (Patna Fleet Partner)
         </button>
 
-        <div style="margin-top: 14px; background: #090d16; border: 1px dashed #1e293b; border-radius: 8px; padding: 10px; text-align: center; font-size: 12px; color: #94a3b8;">
-          Need Login Help or PIN Reset? Call: <a href="tel:+916206494214" style="color: #34d399; font-weight: 800; text-decoration: none;">+91 6206494214</a>
+        <div
+          style="margin-top: 14px; background: #090d16; border: 1px dashed #1e293b; border-radius: 8px; padding: 10px; text-align: center; font-size: 12px; color: #94a3b8;">
+          Need Login Help or PIN Reset? Call: <a href="tel:+916206494214"
+            style="color: #34d399; font-weight: 800; text-decoration: none;">+91 6206494214</a>
         </div>
 
         <div style="margin-top: 14px; text-align: center; font-size: 12.5px; color: #94a3b8;">
-          New Driver? <a href="javascript:void(0)" onclick="switchAuthMode('signup')" style="color: #34d399; font-weight: 800; text-decoration: none;">Register Vehicle &amp; Join Fleet →</a>
+          New Driver? <a href="javascript:void(0)" onclick="switchAuthMode('signup')"
+            style="color: #34d399; font-weight: 800; text-decoration: none;">Register Vehicle &amp; Join Fleet →</a>
         </div>
       </div>
 
       <!-- 2. SIGNUP FORM -->
       <div id="driver-signup-form" style="display: none;">
-        <div style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 8px; padding: 10px 12px; margin-bottom: 16px; font-size: 12.5px; color: #a7f3d0; text-align: left;">
-          <strong>Earn ₹35,000 to ₹70,000+/month</strong> on outstation &amp; intercity routes across Bihar. Instant payout settlement.
+        <div
+          style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 8px; padding: 10px 12px; margin-bottom: 16px; font-size: 12.5px; color: #a7f3d0; text-align: left;">
+          <strong>Earn ₹35,000 to ₹70,000+/month</strong> on outstation &amp; intercity routes across Bihar. Instant
+          payout settlement.
         </div>
 
         <div class="form-group-driver">
@@ -460,39 +866,53 @@
           </select>
         </div>
 
-        <button type="button" id="btn-submit-reg" onclick="handleDriverRegistration()" style="width: 100%; padding: 14px; background: #10b981; color: white; font-weight: 800; border: none; border-radius: 8px; font-size: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;">
+        <button type="button" id="btn-submit-reg" onclick="handleDriverRegistration()"
+          style="width: 100%; padding: 14px; background: #10b981; color: white; font-weight: 800; border: none; border-radius: 8px; font-size: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;">
           Register Vehicle &amp; Start Duty →
         </button>
 
         <div style="margin-top: 14px; text-align: center; font-size: 12.5px; color: #94a3b8;">
-          Already registered? <a href="javascript:void(0)" onclick="switchAuthMode('login')" style="color: #10b981; text-decoration: none; font-weight: 700;">Click to Login</a>
+          Already registered? <a href="javascript:void(0)" onclick="switchAuthMode('login')"
+            style="color: #10b981; text-decoration: none; font-weight: 700;">Click to Login</a>
         </div>
       </div>
 
       <!-- 3. SIGNUP SUCCESS VERIFICATION SCREEN -->
       <div id="driver-signup-success" style="display: none;" class="driver-success-box">
-        <div style="width: 58px; height: 58px; margin: 0 auto 14px; background: rgba(16, 185, 129, 0.15); border: 2px solid #10b981; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #10b981;">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        <div
+          style="width: 58px; height: 58px; margin: 0 auto 14px; background: rgba(16, 185, 129, 0.15); border: 2px solid #10b981; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #10b981;">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
         </div>
-        <h3 style="font-size: 18px; font-weight: 900; color: #f8fafc; margin: 0 0 8px;">Registration Active &amp; Verified!</h3>
-        <div style="display: inline-block; background: rgba(245, 158, 11, 0.15); border: 1px solid #f59e0b; color: #f59e0b; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 800; margin-bottom: 16px;" id="reg-app-ref-badge">
+        <h3 style="font-size: 18px; font-weight: 900; color: #f8fafc; margin: 0 0 8px;">Registration Active &amp;
+          Verified!</h3>
+        <div
+          style="display: inline-block; background: rgba(245, 158, 11, 0.15); border: 1px solid #f59e0b; color: #f59e0b; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 800; margin-bottom: 16px;"
+          id="reg-app-ref-badge">
           REF: #DRV-APP-1024
         </div>
 
-        <div style="background: rgba(16, 185, 129, 0.12); border: 1.5px solid #059669; border-radius: 12px; padding: 16px; margin-bottom: 18px; text-align: left;">
+        <div
+          style="background: rgba(16, 185, 129, 0.12); border: 1.5px solid #059669; border-radius: 12px; padding: 16px; margin-bottom: 18px; text-align: left;">
           <div style="font-size: 14px; font-weight: 800; color: #34d399; margin-bottom: 6px;">
             Online Document KYC &amp; Helpline: 6206494214
           </div>
           <p style="font-size: 13px; color: #f1f5f9; line-height: 1.5; margin: 0 0 10px;">
-            Your driver partner profile has been sent to our central dispatch desk. You can now access your dashboard and receive live ride requests.
+            Your driver partner profile has been sent to our central dispatch desk. You can now access your dashboard
+            and receive live ride requests.
           </p>
-          <a href="https://wa.me/916206494214?text=Hi%20OneWayTaxiBihar%20Dispatch,%20I%20have%20registered%20as%20a%20driver%20partner.%20Please%20verify%20my%20documents." target="_blank" rel="noopener noreferrer" style="display: inline-block; background: #25D366; color: white; padding: 8px 14px; border-radius: 6px; font-size: 12px; font-weight: 800; text-decoration: none;">
+          <a href="https://wa.me/916206494214?text=Hi%20OneWayTaxiBihar%20Dispatch,%20I%20have%20registered%20as%20a%20driver%20partner.%20Please%20verify%20my%20documents."
+            target="_blank" rel="noopener noreferrer"
+            style="display: inline-block; background: #25D366; color: white; padding: 8px 14px; border-radius: 6px; font-size: 12px; font-weight: 800; text-decoration: none;">
             Send Documents on WhatsApp (+91 6206494214) ➔
           </a>
         </div>
 
         <div style="display: flex; flex-direction: column; gap: 10px;">
-          <button type="button" onclick="initDriver()" style="width: 100%; padding: 13px; background: #10b981; color: white; font-weight: 800; border: none; border-radius: 8px; font-size: 14px; cursor: pointer;">
+          <button type="button" onclick="initDriver()"
+            style="width: 100%; padding: 13px; background: #10b981; color: white; font-weight: 800; border: none; border-radius: 8px; font-size: 14px; cursor: pointer;">
             Enter Driver Console →
           </button>
         </div>
@@ -509,34 +929,53 @@
     <header class="driver-navbar">
       <div class="driver-brand">
         <div style="display: flex; align-items: center; gap: 8px;">
-          <div style="width: 32px; height: 32px; border-radius: 9px; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 10px rgba(16, 185, 129, 0.3); flex-shrink: 0;">
-            <img src="img/logo-reframed.webp" onerror="this.onerror=null;this.src='img/logo-reframed.png'" alt="OneWayTaxiBihar Driver Partner" width="32" height="32" class="brand-logo-img" style="width: 32px; height: 32px; object-fit: contain; display: block; border-radius: 9px;">
+          <div
+            style="width: 32px; height: 32px; border-radius: 9px; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 10px rgba(16, 185, 129, 0.3); flex-shrink: 0;">
+            <img src="img/logo-reframed.webp" onerror="this.onerror=null;this.src='img/logo-reframed.png'"
+              alt="OneWayTaxiBihar Driver Partner" width="32" height="32" class="brand-logo-img"
+              style="width: 32px; height: 32px; object-fit: contain; display: block; border-radius: 9px;">
           </div>
           <div style="display: flex; flex-direction: column; min-width: 0;">
-            <span style="font-weight: 900; font-size: 14.5px; color: #ffffff;">OneWay<span style="color: #34d399;">TaxiBihar</span></span>
-            <span style="font-size: 8px; font-weight: 800; color: #34d399; letter-spacing: 0.6px;">CHAUFFEUR CONSOLE</span>
+            <span style="font-weight: 900; font-size: 14.5px; color: #ffffff;">OneWay<span
+                style="color: #34d399;">TaxiBihar</span></span>
+            <span style="font-size: 8px; font-weight: 800; color: #34d399; letter-spacing: 0.6px;">CHAUFFEUR
+              CONSOLE</span>
           </div>
         </div>
-        <div style="display: flex; align-items: center; gap: 8px;">
-          <a href="tel:+916206494214" style="background: rgba(16, 185, 129, 0.15); border: 1px solid #10b981; color: #34d399; padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: 800; text-decoration: none;">
-            6206494214
-          </a>
-          <button type="button" onclick="handleDriverLogout()" style="background: transparent; border: 1px solid #ef4444; color: #ef4444; padding: 4px 10px; border-radius: 6px; font-weight: 700; font-size: 11.5px; cursor: pointer;">
+        <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+          <button type="button" id="btn-driver-sos" onclick="triggerEmergencySos()"
+            style="background: #dc2626; color: white; border: none; padding: 6px 12px; border-radius: 20px; font-weight: 900; font-size: 11.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; box-shadow: 0 2px 8px rgba(220, 38, 38, 0.4);">
+            🚨 SOS 112
+          </button>
+          <button type="button" id="btn-driver-lang" onclick="toggleDriverLanguage()"
+            style="background: #1e293b; border: 1px solid #334155; color: #f8fafc; padding: 5px 10px; border-radius: 6px; font-size: 11px; font-weight: 800; cursor: pointer;">
+            🇮🇳 हिंदी
+          </button>
+          <button type="button" id="btn-driver-theme" onclick="toggleDriverTheme()"
+            style="background: #1e293b; border: 1px solid #334155; color: #f8fafc; padding: 5px 10px; border-radius: 6px; font-size: 11px; font-weight: 800; cursor: pointer;">
+            🌙 Night
+          </button>
+          <button type="button" onclick="handleDriverLogout()"
+            style="background: transparent; border: 1px solid #ef4444; color: #ef4444; padding: 5px 10px; border-radius: 6px; font-weight: 700; font-size: 11px; cursor: pointer;">
             Logout
           </button>
         </div>
       </div>
-      <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; flex-wrap: wrap;">
+      <div
+        style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; flex-wrap: wrap;">
         <div style="display: flex; align-items: center; gap: 8px;">
-          <button type="button" id="btn-driver-device-alerts" onclick="toggleDriverNotifications()" class="driver-alert-btn">
+          <button type="button" id="btn-driver-device-alerts" onclick="toggleDriverNotifications()"
+            class="driver-alert-btn">
             <span class="hud-indicator hud-pulse-driver"></span>
             <span id="txt-driver-alerts">Alerts: Active</span>
           </button>
-          <button type="button" id="btn-install-driver-app-dash" style="display: none; background: #fbbf24; color: #090d16; border: none; font-size: 11px; font-weight: 800; padding: 5px 12px; border-radius: 20px; cursor: pointer;">
+          <button type="button" id="btn-install-driver-app-dash"
+            style="display: none; background: #fbbf24; color: #090d16; border: none; font-size: 11px; font-weight: 800; padding: 5px 12px; border-radius: 20px; cursor: pointer;">
             📲 Install Driver App
           </button>
         </div>
-        <span id="driver-name-display" style="font-size: 12px; font-weight: 700; color: #f8fafc; padding: 3px 8px; background: rgba(255,255,255,0.06); border-radius: 6px;"></span>
+        <span id="driver-name-display"
+          style="font-size: 12px; font-weight: 700; color: #f8fafc; padding: 3px 8px; background: rgba(255,255,255,0.06); border-radius: 6px;"></span>
       </div>
     </header>
 
@@ -544,37 +983,54 @@
     <div id="driver-live-alerts-hud"></div>
 
     <main class="driver-container">
-      <!-- Duty Status Card & Today's Earnings Strip -->
-      <div style="background: var(--driver-card); border: 1px solid var(--driver-border); border-radius: 14px; padding: 14px 16px; margin-bottom: 16px; box-shadow: 0 4px 15px rgba(0,0,0,0.2);">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+      <!-- Red Alert & Warning Banner Hook -->
+      <div id="driver-alert-banner-container"></div>
+
+      <!-- Duty Status Card & Today's Earnings Strip (One-Handed 54px Thumb Zone) -->
+      <div
+        style="background: var(--driver-card); border: 1px solid var(--driver-border); border-radius: 14px; padding: 16px; margin-bottom: 16px; box-shadow: 0 4px 15px rgba(0,0,0,0.2);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
           <div>
-            <div style="font-size: 10px; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px;">CHAUFFEUR DUTY STATUS</div>
-            <div id="driver-duty-status-text" style="font-size: 13.5px; font-weight: 900; color: #34d399; margin-top: 2px;">ON DUTY • READY FOR DISPATCH</div>
+            <div
+              style="font-size: 10px; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px;">
+              CHAUFFEUR DUTY STATUS</div>
+            <div id="driver-duty-status-text"
+              style="font-size: 14px; font-weight: 900; color: #34d399; margin-top: 2px;">ON DUTY • READY FOR DISPATCH
+            </div>
           </div>
-          <button type="button" id="btn-toggle-duty" onclick="toggleDriverDuty()" style="background: rgba(16, 185, 129, 0.15); border: 1.5px solid #10b981; color: #34d399; padding: 7px 14px; border-radius: 20px; font-weight: 800; font-size: 11.5px; cursor: pointer;">
+          <button type="button" id="btn-toggle-duty" onclick="toggleDriverDuty()"
+            style="min-height: 50px; background: rgba(16, 185, 129, 0.15); border: 2px solid #10b981; color: #34d399; padding: 10px 20px; border-radius: 14px; font-weight: 900; font-size: 13.5px; cursor: pointer; text-transform: uppercase; letter-spacing: 0.5px;">
             Go Off Duty
           </button>
         </div>
 
-        <!-- Today's Shift Earnings -->
-        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; background: #090d16; border: 1px solid #1e293b; border-radius: 10px; padding: 10px 12px;">
+        <!-- 4-Column High-Performance Shift Stats Strip -->
+        <div class="driver-stats-strip"
+          style="display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 8px; background: #090d16; border: 1px solid #1e293b; border-radius: 10px; padding: 10px 8px;">
           <div style="text-align: center;">
-            <div style="font-size: 9.5px; font-weight: 700; color: #64748b; text-transform: uppercase;">TODAY'S PAYOUT</div>
+            <div style="font-size: 9px; font-weight: 800; color: #64748b; text-transform: uppercase;">TODAY'S PAYOUT
+            </div>
             <div style="font-size: 16px; font-weight: 900; color: #34d399;" id="driver-stat-earnings">₹0</div>
           </div>
           <div style="text-align: center; border-left: 1px solid #1e293b; border-right: 1px solid #1e293b;">
-            <div style="font-size: 9.5px; font-weight: 700; color: #64748b; text-transform: uppercase;">TRIPS SERVED</div>
+            <div style="font-size: 9px; font-weight: 800; color: #64748b; text-transform: uppercase;">WALLET BALANCE
+            </div>
+            <div style="font-size: 16px; font-weight: 900; color: #34d399;" id="driver-stat-wallet">₹0</div>
+          </div>
+          <div style="text-align: center; border-right: 1px solid #1e293b;">
+            <div style="font-size: 9px; font-weight: 800; color: #64748b; text-transform: uppercase;">TRIPS SERVED</div>
             <div style="font-size: 16px; font-weight: 900; color: #f97316;" id="driver-stat-trips">0</div>
           </div>
           <div style="text-align: center;">
-            <div style="font-size: 9.5px; font-weight: 700; color: #64748b; text-transform: uppercase;">KM DRIVEN</div>
+            <div style="font-size: 9px; font-weight: 800; color: #64748b; text-transform: uppercase;">KM DRIVEN</div>
             <div style="font-size: 16px; font-weight: 900; color: #f59e0b;" id="driver-stat-km">0 KM</div>
           </div>
         </div>
       </div>
 
       <!-- Tab Switcher -->
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 8px;">
+      <div
+        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 8px;">
         <div style="display: flex; gap: 6px; flex-wrap: wrap;">
           <button type="button" class="driver-tab-pill active" id="btn-tab-active" onclick="switchDriverTab('active')">
             Active Trips (<span id="count-active">0</span>)
@@ -586,7 +1042,8 @@
             History
           </button>
         </div>
-        <button type="button" onclick="loadDriverTrips()" style="background: #1e293b; border: 1px solid #334155; color: #94a3b8; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer;">
+        <button type="button" onclick="loadDriverTrips()"
+          style="background: #1e293b; border: 1px solid #334155; color: #94a3b8; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer;">
           Refresh
         </button>
       </div>
@@ -612,7 +1069,7 @@
 
     try {
       _driverProfile = JSON.parse(localStorage.getItem("otb_driver_profile") || "null");
-    } catch(e) {}
+    } catch (e) { }
 
     async function initDriver() {
       const explicitLogout = localStorage.getItem("otb_driver_explicit_logout");
@@ -630,7 +1087,7 @@
             localStorage.setItem("otb_driver_profile", JSON.stringify(_driverProfile));
             localStorage.removeItem("otb_driver_explicit_logout");
           }
-        } catch(e) {
+        } catch (e) {
           _driverToken = "drv_offline_6206494214";
           _driverProfile = {
             id: "drv_6206494214",
@@ -834,16 +1291,247 @@
       renderTrips();
     }
 
+    let _driverFines = [];
+    let _driverLang = localStorage.getItem("otb_driver_lang") || "en";
+    let _nativeGpsCoords = null;
+    let _offerCountdowns = new Map();
+    let _offerTimerInterval = null;
+    let _activeCancelBookingId = null;
+    let _activeTollBookingId = null;
+    let _tollReceiptDataUrl = "";
+
+    const DRIVER_I18N = {
+      en: {
+        onDuty: "ON DUTY • READY FOR DISPATCH",
+        offDuty: "OFF DUTY • RESTING / BREAK",
+        goOffDuty: "Go Off Duty",
+        resumeDuty: "Resume Duty",
+        tabActive: "Active Trips",
+        tabAvailable: "Live Queue",
+        tabHistory: "History",
+        acceptTrip: "Accept Trip",
+        declineTrip: "Decline",
+        onTheWay: "I am On The Way (Heading to Pickup) →",
+        arrivedDoorstep: "Arrived at Pickup Doorstep →",
+        swipeStart: "Swipe Right to Start Trip →",
+        swipeComplete: "Swipe Right to Complete & Collect →",
+        cancelTrip: "Cancel Trip",
+        callRider: "Call",
+        navigateMaps: "Navigate",
+        redAlertTitle: "Monthly Free Limit Exceeded (5/5 Used)",
+        redAlertDesc: "All 5 free monthly cancellations used. ₹100 cancellation fee applies per extra cancel & withdrawals paused.",
+        warningTitle: "Monthly Free Cancel Alert",
+        warningDesc: "Almost out of your 5 free cancellations for this month. Extra cancellations are charged ₹100.",
+        noActiveTitle: "No active trips right now",
+        noActiveDesc: 'Check "Live Queue" to accept incoming offers or keep duty ON for instant dispatch.',
+        noAvailTitle: "Live Pool is Quiet",
+        noAvailDesc: "All current requests are assigned. New passenger bookings appear here automatically.",
+        noHistTitle: "No completed trips yet"
+      },
+      hi: {
+        onDuty: "ऑन ड्यूटी • राइड के लिए तैयार",
+        offDuty: "ऑफ ड्यूटी • आराम / ब्रेक",
+        goOffDuty: "ऑफ ड्यूटी जाएं",
+        resumeDuty: "ड्यूटी शुरू करें",
+        tabActive: "चालू ट्रिप",
+        tabAvailable: "नई बुकिंग",
+        tabHistory: "इतिहास / जुर्माना",
+        acceptTrip: "स्वीकार करें (Accept)",
+        declineTrip: "अस्वीकार करें",
+        onTheWay: "पिकअप के लिए निकल गया हूं →",
+        arrivedDoorstep: "पिकअप लोकेशन पर पहुंच गया हूं →",
+        swipeStart: "ट्रिप शुरू करने के लिए स्वाइप करें →",
+        swipeComplete: "ट्रिप पूरा करने के लिए स्वाइप करें →",
+        cancelTrip: "ट्रिप रद्द करें",
+        callRider: "कॉल करें",
+        navigateMaps: "मैप्स खोलें",
+        redAlertTitle: "रेड अलर्ट: 5 कैंसिलेशन पूरे हुए",
+        redAlertDesc: "वॉलेट निकासी अस्थायी रूप से बंद है। ट्रिप पूरे करते रहें और एडमिन (+91 6206494214) से संपर्क करें।",
+        warningTitle: "चेतावनी: केवल 1 कैंसिलेशन बाकी है",
+        warningDesc: "5 में से 4 कैंसिलेशन उपयोग हो चुके हैं। अगली बार रेड अलर्ट और जुर्माना लग सकता है।",
+        noActiveTitle: "अभी कोई चालू ट्रिप नहीं है",
+        noActiveDesc: '"नई बुकिंग" टैब देखें या ड्यूटी ON रखें, नई बुकिंग तुरंत दिखेगी।',
+        noAvailTitle: "अभी कोई नई बुकिंग नहीं है",
+        noAvailDesc: "सभी वर्तमान बुकिंग असाइन हो चुकी हैं। नई बुकिंग आते ही यहां दिखेगी।",
+        noHistTitle: "अभी कोई पूरी की गई ट्रिप नहीं है"
+      }
+    };
+
+    function tDrv(key) {
+      return (DRIVER_I18N[_driverLang] && DRIVER_I18N[_driverLang][key]) || DRIVER_I18N.en[key] || key;
+    }
+
+    function toggleDriverLanguage() {
+      _driverLang = _driverLang === "en" ? "hi" : "en";
+      localStorage.setItem("otb_driver_lang", _driverLang);
+      const btn = document.getElementById("btn-driver-lang");
+      if (btn) btn.textContent = _driverLang === "hi" ? "🇬🇧 English" : "🇮🇳 हिंदी";
+      applyLanguageLabels();
+      renderTrips();
+    }
+
+    function applyLanguageLabels() {
+      const btnLang = document.getElementById("btn-driver-lang");
+      if (btnLang) btnLang.textContent = _driverLang === "hi" ? "🇬🇧 English" : "🇮🇳 हिंदी";
+      const actCount = document.getElementById("count-active")?.textContent || "0";
+      const availCount = document.getElementById("count-available")?.textContent || "0";
+      const bAct = document.getElementById("btn-tab-active");
+      const bAvail = document.getElementById("btn-tab-available");
+      const bHist = document.getElementById("btn-tab-history");
+      if (bAct) bAct.innerHTML = `${tDrv('tabActive')} (<span id="count-active">${actCount}</span>)`;
+      if (bAvail) bAvail.innerHTML = `${tDrv('tabAvailable')} (<span id="count-available">${availCount}</span>)`;
+      if (bHist) bHist.textContent = tDrv('tabHistory');
+    }
+
+    function toggleDriverTheme() {
+      const isLight = document.body.classList.toggle("light-theme");
+      localStorage.setItem("otb_driver_theme", isLight ? "light" : "dark");
+      const btn = document.getElementById("btn-driver-theme");
+      if (btn) btn.textContent = isLight ? "☀️ Day" : "🌙 Night";
+    }
+
+    // Native GPS Bridge Hook (from RNCWebViewWrapper foreground tracking)
+    window.__ON_NATIVE_GPS_UPDATE = function (coords) {
+      if (coords && typeof coords.lat === "number" && typeof coords.lng === "number") {
+        _nativeGpsCoords = coords;
+      }
+    };
+
+    function getDriverCoordsAsync() {
+      return new Promise((resolve) => {
+        if (_nativeGpsCoords) return resolve(_nativeGpsCoords);
+        if (!("geolocation" in navigator)) return resolve(null);
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            _nativeGpsCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+            resolve(_nativeGpsCoords);
+          },
+          () => resolve(null),
+          { enableHighAccuracy: true, timeout: 4000 }
+        );
+      });
+    }
+
+    function calcDistanceMeters(lat1, lng1, lat2, lng2) {
+      if (!lat1 || !lng1 || !lat2 || !lng2) return 9999;
+      const R = 6371000;
+      const toRad = (d) => (d * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLng = toRad(lng2 - lng1);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+      return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+    }
+
+    // Highway Offline Event Queue (Weak Network Resilience)
+    function getOfflineQueue() {
+      try {
+        return JSON.parse(localStorage.getItem("otb_driver_offline_queue") || "[]");
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveOfflineEvent(type, bookingId, status, payload = {}) {
+      const q = getOfflineQueue();
+      q.push({
+        idempotencyKey: `${bookingId}_${status}_${Date.now()}`,
+        type,
+        bookingId,
+        status,
+        payload,
+        timestamp: new Date().toISOString()
+      });
+      localStorage.setItem("otb_driver_offline_queue", JSON.stringify(q));
+      renderDutyStatus();
+    }
+
+    async function syncOfflineQueue() {
+      if (!_driverToken || !navigator.onLine) return;
+      const q = getOfflineQueue();
+      if (!q.length) return;
+      try {
+        const res = await ApiClient.driverOfflineSync(q, _driverToken);
+        if (res && res.success) {
+          localStorage.removeItem("otb_driver_offline_queue");
+          renderDutyStatus();
+          await loadDriverTrips();
+        }
+      } catch (e) { }
+    }
+
+    window.addEventListener("online", () => {
+      syncOfflineQueue();
+    });
+
+    async function triggerEmergencySos() {
+      const activeTrip = _allDriverTrips.find(t => !["COMPLETED", "CANCELLED"].includes((t.bookingStatus || "").toUpperCase()));
+      const coords = await getDriverCoordsAsync();
+      try {
+        await ApiClient.driverSendSos({
+          bookingId: activeTrip ? activeTrip.bookingId : undefined,
+          lat: coords ? coords.lat : undefined,
+          lng: coords ? coords.lng : undefined,
+          driverName: _driverProfile?.name,
+          driverPhone: _driverProfile?.phone,
+          reason: "Driver Emergency SOS button pressed"
+        }, _driverToken);
+      } catch (e) { }
+      if (confirm("🚨 Emergency SOS sent to Central Dispatch Desk!\n\nCall Bihar Police Emergency Helpline (112) right now?")) {
+        if (window.__NATIVE_BRIDGE__ && window.__NATIVE_BRIDGE__.openDialer) {
+          window.__NATIVE_BRIDGE__.openDialer("112");
+        } else {
+          window.location.href = "tel:112";
+        }
+      }
+    }
+
+    function openNativeNav(lat, lng, addressText) {
+      if (window.__NATIVE_BRIDGE__ && window.__NATIVE_BRIDGE__.openNavigation && lat && lng) {
+        window.__NATIVE_BRIDGE__.openNavigation(lat, lng, addressText || "Pickup");
+        return;
+      }
+      const query = lat && lng ? `${lat},${lng}` : encodeURIComponent(addressText || "Patna");
+      const url = window.__IS_NATIVE_APP__
+        ? `google.navigation:q=${query}&mode=d`
+        : `https://www.google.com/maps/dir/?api=1&destination=${query}`;
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
+
+    function openNativeCall(phone) {
+      const clean = String(phone || "").replace(/\s+/g, "");
+      if (!clean) return;
+      if (window.__NATIVE_BRIDGE__ && window.__NATIVE_BRIDGE__.openDialer) {
+        window.__NATIVE_BRIDGE__.openDialer(clean);
+      } else {
+        window.location.href = `tel:${clean}`;
+      }
+    }
+
+    function sendPresetMessage(msg, phone) {
+      const clean = String(phone || "").replace(/\D/g, "").slice(-10);
+      const waPhone = clean ? `91${clean}` : "916206494214";
+      const waUrl = `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`;
+      window.open(waUrl, "_blank", "noopener,noreferrer");
+    }
+
     async function loadDriverTrips() {
       if (!_driverToken) return;
+      if (window.__NATIVE_BRIDGE__ && window.__NATIVE_BRIDGE__.saveAuthToken) {
+        window.__NATIVE_BRIDGE__.saveAuthToken(_driverToken);
+      }
       const res = await ApiClient.driverGetTrips(_driverToken);
       if (res && res.success) {
         _allDriverTrips = res.trips || [];
         _availableQueueTrips = res.availableTrips || [];
+        _driverFines = res.fines || [];
         if (res.driver) {
           _driverProfile = { ..._driverProfile, ...res.driver };
           localStorage.setItem("otb_driver_profile", JSON.stringify(_driverProfile));
-          document.getElementById("driver-name-display").textContent = `${res.driver.name} (${res.driver.vehicleNumber})`;
+          document.getElementById("driver-name-display").textContent = `${res.driver.name} (${res.driver.vehicleNumber || 'Cab'})`;
+        }
+        const hasActiveTrip = _allDriverTrips.some(t => !["COMPLETED", "CANCELLED"].includes((t.bookingStatus || "").toUpperCase()));
+        if (window.__NATIVE_BRIDGE__ && window.__NATIVE_BRIDGE__.setTripActive) {
+          window.__NATIVE_BRIDGE__.setTripActive(hasActiveTrip);
         }
         _allDriverTrips.forEach(t => _knownDriverTripStates.set(t.bookingId, t.bookingStatus));
         _driverInitialSyncDone = true;
@@ -857,19 +1545,43 @@
       if (_driverPollingTimer) clearInterval(_driverPollingTimer);
       _driverPollingTimer = setInterval(async () => {
         if (!_driverToken) return;
+        await syncOfflineQueue();
         await loadDriverTrips();
       }, 5000);
+      if (_offerTimerInterval) clearInterval(_offerTimerInterval);
+      _offerTimerInterval = setInterval(tickOfferCountdowns, 1000);
+    }
+
+    function tickOfferCountdowns() {
+      if (_currentTab !== "available" || !_availableQueueTrips.length) return;
+      _availableQueueTrips.forEach(t => {
+        let sec = _offerCountdowns.get(t.bookingId);
+        if (sec === undefined) sec = 25;
+        sec = sec > 0 ? sec - 1 : 0;
+        _offerCountdowns.set(t.bookingId, sec);
+
+        const elText = document.getElementById(`offer-timer-${t.bookingId}`);
+        const elBar = document.getElementById(`offer-bar-${t.bookingId}`);
+        if (elText) elText.textContent = `${sec}s`;
+        if (elBar) elBar.style.width = `${Math.round((sec / 25) * 100)}%`;
+
+        if (sec === 0) {
+          // Auto-skip offer when 25s timer expires without penalty
+          _offerCountdowns.delete(t.bookingId);
+          declineTripOffer(t.bookingId, true);
+        }
+      });
     }
 
     async function toggleDriverDuty() {
       const current = localStorage.getItem("otb_driver_duty") || "ON";
       const next = current === "ON" ? "OFF" : "ON";
       localStorage.setItem("otb_driver_duty", next);
-      
+
       try {
         await ApiClient.driverToggleDuty(next === "ON" ? "ON_DUTY" : "OFF_DUTY", _driverToken);
-      } catch(e) {}
-      
+      } catch (e) { }
+
       renderDutyStatus();
     }
 
@@ -877,22 +1589,75 @@
       const duty = localStorage.getItem("otb_driver_duty") || "ON";
       const txt = document.getElementById("driver-duty-status-text");
       const btn = document.getElementById("btn-toggle-duty");
-      if (!txt || !btn) return;
+      if (txt && btn) {
+        if (duty === "ON") {
+          txt.innerHTML = tDrv("onDuty");
+          txt.style.color = "#34d399";
+          btn.textContent = tDrv("goOffDuty");
+          btn.style.background = "rgba(16, 185, 129, 0.15)";
+          btn.style.borderColor = "#10b981";
+          btn.style.color = "#34d399";
+        } else {
+          txt.innerHTML = tDrv("offDuty");
+          txt.style.color = "#94a3b8";
+          btn.textContent = tDrv("resumeDuty");
+          btn.style.background = "rgba(148, 163, 184, 0.15)";
+          btn.style.borderColor = "#64748b";
+          btn.style.color = "#f8fafc";
+        }
+      }
 
-      if (duty === "ON") {
-        txt.innerHTML = `ON DUTY • READY FOR DISPATCH`;
-        txt.style.color = "#34d399";
-        btn.textContent = "Go Off Duty";
-        btn.style.background = "rgba(16, 185, 129, 0.15)";
-        btn.style.borderColor = "#10b981";
-        btn.style.color = "#34d399";
-      } else {
-        txt.innerHTML = `OFF DUTY • RESTING / BREAK`;
-        txt.style.color = "#94a3b8";
-        btn.textContent = "Resume Duty";
-        btn.style.background = "rgba(148, 163, 184, 0.15)";
-        btn.style.borderColor = "#64748b";
-        btn.style.color = "#f8fafc";
+      // Wallet Balance (highlight negative dues in red)
+      const walletEl = document.getElementById("driver-stat-wallet");
+      if (walletEl && _driverProfile) {
+        const wBal = _driverProfile.wallet_balance !== undefined ? Number(_driverProfile.wallet_balance) : (Number(_driverProfile.walletBalance) || 0);
+        if (wBal < 0) {
+          walletEl.textContent = `-₹${Math.abs(wBal).toLocaleString('en-IN')} (Dues)`;
+          walletEl.style.color = "#ef4444";
+        } else {
+          walletEl.textContent = `₹${wBal.toLocaleString('en-IN')}`;
+          walletEl.style.color = "#34d399";
+        }
+      }
+
+      // Red Alert / Warning Banner & Offline Queue Pill
+      const bannerHost = document.getElementById("driver-alert-banner-container");
+      if (bannerHost) {
+        let html = "";
+        const alertStatus = _driverProfile?.alert_status || "NORMAL";
+        const cancelCount = Number(_driverProfile?.post_accept_cancel_count) || 0;
+        const offlineQ = getOfflineQueue();
+
+        if (alertStatus === "RED_ALERT") {
+          html += `
+            <div class="driver-red-alert-banner">
+              <span style="font-size:22px;">🚨</span>
+              <div>
+                <div style="font-size:13.5px; color:#fecaca;">${tDrv("redAlertTitle")} (${cancelCount}/5)</div>
+                <div style="font-size:11.5px; font-weight:600; color:#fca5a5; margin-top:2px;">${tDrv("redAlertDesc")}</div>
+              </div>
+            </div>
+          `;
+        } else if (alertStatus === "WARNING" || cancelCount === 4) {
+          html += `
+            <div class="driver-warning-banner">
+              <span style="font-size:20px;">⚠️</span>
+              <div>
+                <div style="font-size:13px;">${tDrv("warningTitle")}</div>
+                <div style="font-size:11.5px; font-weight:600; margin-top:2px;">${tDrv("warningDesc")}</div>
+              </div>
+            </div>
+          `;
+        }
+
+        if (offlineQ.length > 0) {
+          html += `
+            <div class="offline-sync-pill">
+              <span>🔄 Offline Vault: ${offlineQ.length} event(s) queued — Syncing automatically when network returns</span>
+            </div>
+          `;
+        }
+        bannerHost.innerHTML = html;
       }
     }
 
@@ -926,121 +1691,325 @@
     }
 
     function formatPickupDateTime(pickupDate, pickupTime) {
-  try {
-    if (!pickupDate) return '';
-    const MONTHS = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
-    let dateObj;
-    if (pickupDate && pickupTime) {
-      const norm = String(pickupDate).length === 10 ? pickupDate : new Date(pickupDate).toISOString().slice(0,10);
-      dateObj = new Date(norm + 'T' + pickupTime + ':00');
-    } else { dateObj = new Date(pickupDate); }
-    if (isNaN(dateObj.getTime())) return pickupDate + (pickupTime ? ' | ' + pickupTime : '');
-    const dd = String(dateObj.getDate()).padStart(2, '0');
-    const mon = MONTHS[dateObj.getMonth()];
-    const yyyy = dateObj.getFullYear();
-    const hh = dateObj.getHours() % 12 || 12;
-    const mm = String(dateObj.getMinutes()).padStart(2, '0');
-    const ampm = dateObj.getHours() < 12 ? 'AM' : 'PM';
-    return dd + '-' + mon + '-' + yyyy + ' | ' + hh + ':' + mm + ' ' + ampm;
-  } catch(e) { return pickupDate || ''; }
-}
+      try {
+        if (!pickupDate) return '';
+        const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+        let dateObj;
+        if (pickupDate && pickupTime) {
+          const norm = String(pickupDate).length === 10 ? pickupDate : new Date(pickupDate).toISOString().slice(0, 10);
+          dateObj = new Date(norm + 'T' + pickupTime + ':00');
+        } else { dateObj = new Date(pickupDate); }
+        if (isNaN(dateObj.getTime())) return pickupDate + (pickupTime ? ' | ' + pickupTime : '');
+        const dd = String(dateObj.getDate()).padStart(2, '0');
+        const mon = MONTHS[dateObj.getMonth()];
+        const yyyy = dateObj.getFullYear();
+        const hh = dateObj.getHours() % 12 || 12;
+        const mm = String(dateObj.getMinutes()).padStart(2, '0');
+        const ampm = dateObj.getHours() < 12 ? 'AM' : 'PM';
+        return dd + '-' + mon + '-' + yyyy + ' | ' + hh + ':' + mm + ' ' + ampm;
+      } catch (e) { return pickupDate || ''; }
+    }
 
-function getSourceBadge(t) {
-  const isApp = Boolean(t.isApp || t.source === 'Mobile App' || t.source === 'app' || t.channel === 'Mobile App' || t.channel === 'app' || (t.bookingSource && String(t.bookingSource).toLowerCase().includes('app')));
-  if (isApp) {
-    return `<span style="font-size:10px;font-weight:800;color:#10b981;background:rgba(16,185,129,0.15);border:1px solid rgba(16,185,129,0.3);padding:2px 7px;border-radius:4px;margin-left:6px;display:inline-flex;align-items:center;gap:3px;">📲 Mobile App</span>`;
-  }
-  return `<span style="font-size:10px;font-weight:800;color:#38bdf8;background:rgba(56,189,248,0.15);border:1px solid rgba(56,189,248,0.3);padding:2px 7px;border-radius:4px;margin-left:6px;display:inline-flex;align-items:center;gap:3px;">🌐 Website</span>`;
-}
-
-async function claimBroadcastTrip(bookingId) {
-  try {
-    const res = await fetch('/api/dispatch/claim', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + _driverToken },
-      body: JSON.stringify({ bookingId })
-    });
-    const data = await res.json();
-    if (res.status === 409) {
-      alert('Trip accepted by another driver.');
-      await loadDriverTrips();
-      return;
-    }
-    if (data.success) {
-      alert('🎉 Trip Claimed! Go to Active Trips tab.');
-      _currentTab = 'active';
-      await loadDriverTrips();
-      return;
-    }
-    // Fallback to driverAcceptTrip
-    const fb = await ApiClient.driverAcceptTrip(bookingId, _driverToken);
-    if (fb && fb.success) {
-      alert('🎉 Trip Claimed! Go to Active Trips tab.');
-      _currentTab = 'active';
-      await loadDriverTrips();
-    } else {
-      alert(data.message || fb?.message || 'Could not claim trip.');
-      await loadDriverTrips();
-    }
-  } catch(e) {
-    try {
-      const fb = await ApiClient.driverAcceptTrip(bookingId, _driverToken);
-      if (fb && fb.success) {
-        alert('🎉 Trip Claimed! Go to Active Trips tab.');
-        _currentTab = 'active';
-        await loadDriverTrips();
-        return;
+    function getSourceBadge(t) {
+      const isApp = Boolean(t.isApp || t.source === 'Mobile App' || t.source === 'app' || t.channel === 'Mobile App' || t.channel === 'app' || (t.bookingSource && String(t.bookingSource).toLowerCase().includes('app')));
+      if (isApp) {
+        return `<span style="font-size:10px;font-weight:800;color:#10b981;background:rgba(16,185,129,0.15);border:1px solid rgba(16,185,129,0.3);padding:2px 7px;border-radius:4px;margin-left:6px;display:inline-flex;align-items:center;gap:3px;">📲 Mobile App</span>`;
       }
-    } catch(err) {}
-    alert('Network error. Try again.');
-  }
-}
+      return `<span style="font-size:10px;font-weight:800;color:#38bdf8;background:rgba(56,189,248,0.15);border:1px solid rgba(56,189,248,0.3);padding:2px 7px;border-radius:4px;margin-left:6px;display:inline-flex;align-items:center;gap:3px;">🌐 Website</span>`;
+    }
 
-async function rejectBroadcastTrip(bookingId) {
-  try {
-    await fetch('/api/dispatch/reject-broadcast', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + _driverToken },
-      body: JSON.stringify({ bookingId, reason: 'Driver skipped via web' })
-    });
-    await loadDriverTrips();
-  } catch(e) { console.log('Skip error:', e); }
-}
+    async function claimBroadcastTrip(bookingId) {
+      try {
+        const res = await ApiClient.driverAcceptTrip(bookingId, _driverToken);
+        if (res && res.success) {
+          _offerCountdowns.delete(bookingId);
+          _currentTab = 'active';
+          switchDriverTab('active');
+          await loadDriverTrips();
+          return;
+        }
+        const fb = await fetch('/api/dispatch/claim', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + _driverToken },
+          body: JSON.stringify({ bookingId })
+        }).then(r => r.json()).catch(() => null);
 
-const refreshDriverDashboard = loadDriverTrips;
+        if (fb && fb.success) {
+          _offerCountdowns.delete(bookingId);
+          _currentTab = 'active';
+          switchDriverTab('active');
+          await loadDriverTrips();
+        } else {
+          alert(res?.message || fb?.message || 'This trip was already accepted by another driver.');
+          await loadDriverTrips();
+        }
+      } catch (e) {
+        alert('Network error. Try again.');
+      }
+    }
 
-async function acceptAvailableTrip(bookingId) {
-      if (!confirm("Are you sure you want to accept this trip?")) return;
-      const res = await ApiClient.driverAcceptTrip(bookingId, _driverToken);
-      if (res && res.success) {
-        alert("Trip accepted successfully! Switching to Active Trips.");
-        _currentTab = "active";
+    async function declineTripOffer(bookingId, isAutoExpired = false) {
+      _offerCountdowns.delete(bookingId);
+      try {
+        await ApiClient.driverDeclineOffer(bookingId, _driverToken);
+      } catch (e) { }
+      if (!isAutoExpired) {
         await loadDriverTrips();
       } else {
-        alert(res?.message || "Could not accept trip. It may have already been assigned.");
-        await loadDriverTrips();
+        _availableQueueTrips = _availableQueueTrips.filter(t => t.bookingId !== bookingId);
+        renderTrips();
       }
     }
 
-    async function updateTripStatus(bookingId, newStatus, note = "") {
-      let tripOtp = "";
-      if (newStatus === "TRIP STARTED") {
-        tripOtp = prompt("Please enter the 4-digit Customer Trip OTP:") || "";
-        if (!tripOtp) {
-          alert("Trip OTP is required to start ride.");
-          return;
+    async function rejectBroadcastTrip(bookingId) {
+      return declineTripOffer(bookingId, false);
+    }
+
+    const refreshDriverDashboard = loadDriverTrips;
+
+    async function acceptAvailableTrip(bookingId) {
+      return claimBroadcastTrip(bookingId);
+    }
+
+    async function updateTripStatus(bookingId, newStatus, note = "", customOtp = "", extraCharges = 0, tollReceiptUrl = "") {
+      let tripOtp = customOtp;
+      if (newStatus === "TRIP STARTED" && !tripOtp) {
+        const otpEl = document.getElementById(`otp-input-${bookingId}`);
+        tripOtp = otpEl ? otpEl.value.trim() : "";
+        if (!tripOtp || tripOtp.length < 4) {
+          alert("Please ask the passenger for the 4-digit Start OTP and enter all 4 digits before swiping.");
+          if (otpEl) otpEl.focus();
+          return false;
         }
       }
 
-      const res = await ApiClient.driverUpdateStatus(bookingId, newStatus, _driverToken, note, tripOtp);
-      if (res && res.success) {
-        await loadDriverTrips();
-      } else {
-        alert(res?.message || "Failed to update trip status.");
+      if (newStatus === "ARRIVED") {
+        localStorage.setItem(`otb_arrived_at_${bookingId}`, String(Date.now()));
+      }
+
+      if (!navigator.onLine) {
+        saveOfflineEvent("STATUS_UPDATE", bookingId, newStatus, { note, tripOtp, extraCharges });
+        alert("Weak/No Network: Status saved safely in Highway Offline Vault and will auto-sync as soon as signal returns.");
+        return true;
+      }
+
+      try {
+        const res = await ApiClient.driverUpdateStatus(bookingId, newStatus, _driverToken, note, tripOtp, extraCharges, tollReceiptUrl);
+        if (res && res.success) {
+          await loadDriverTrips();
+          return true;
+        } else {
+          alert(res?.message || "Failed to update trip status.");
+          return false;
+        }
+      } catch (err) {
+        saveOfflineEvent("STATUS_UPDATE", bookingId, newStatus, { note, tripOtp, extraCharges });
+        alert("Connection lost: Action saved to Highway Offline Vault for automatic sync.");
+        return true;
       }
     }
 
+    function openCancelDrawer(bookingId) {
+      _activeCancelBookingId = bookingId;
+      const trip = _allDriverTrips.find(t => t.bookingId === bookingId);
+      const arrivedTs = Number(localStorage.getItem(`otb_arrived_at_${bookingId}`) || 0);
+      const waitMins = arrivedTs ? Math.floor((Date.now() - arrivedTs) / 60000) : 0;
+      const distMeters = (_nativeGpsCoords && trip?.pickupLat && trip?.pickupLng)
+        ? calcDistanceMeters(_nativeGpsCoords.lat, _nativeGpsCoords.lng, trip.pickupLat, trip.pickupLng)
+        : (arrivedTs ? 50 : 9999);
+
+      const noShowBox = document.getElementById("cancel-noshow-status");
+      if (noShowBox) {
+        const usedCxl = Number(_driverProfile?.post_accept_cancel_count) || 0;
+        const freeLeft = Math.max(0, 5 - usedCxl);
+        const eligible = distMeters <= 200 && waitMins >= 10;
+        noShowBox.innerHTML = eligible
+          ? `<div style="background:rgba(16,185,129,0.15); border:1px solid #10b981; color:#34d399; padding:8px 10px; border-radius:8px; font-size:12px; font-weight:700; margin-bottom:10px;">✅ Customer No-Show Exempt Eligible (Waited ${waitMins}m within 200m — Zero Fee)</div>`
+          : (freeLeft === 0
+            ? `<div style="background:rgba(220,38,38,0.15); border:1px solid #dc2626; color:#fca5a5; padding:8px 10px; border-radius:8px; font-size:12px; font-weight:700; margin-bottom:10px;">🚨 0 of 5 free monthly cancellations left! Cancelling now charges ₹100 to your wallet.</div>`
+            : `<div style="background:rgba(245,158,11,0.12); border:1px solid #f59e0b; color:#fde68a; padding:8px 10px; border-radius:8px; font-size:12px; font-weight:700; margin-bottom:10px;">ℹ️ Free Monthly Cancels Left: ${freeLeft} / 5 (After 5 free cancellations/month, ₹100 fee applies).</div>`);
+      }
+      document.getElementById("driver-cancel-drawer").classList.add("open");
+    }
+
+    function closeCancelDrawer() {
+      _activeCancelBookingId = null;
+      document.getElementById("driver-cancel-drawer").classList.remove("open");
+    }
+
+    async function submitTripCancel() {
+      if (!_activeCancelBookingId) return;
+      const selected = document.querySelector('input[name="driver-cancel-reason"]:checked');
+      if (!selected) {
+        alert("Please select a cancellation reason.");
+        return;
+      }
+      const reason = selected.value;
+      const arrivedTs = Number(localStorage.getItem(`otb_arrived_at_${_activeCancelBookingId}`) || 0);
+      const waitMins = arrivedTs ? Math.floor((Date.now() - arrivedTs) / 60000) : 0;
+      const trip = _allDriverTrips.find(t => t.bookingId === _activeCancelBookingId);
+      const distMeters = (_nativeGpsCoords && trip?.pickupLat && trip?.pickupLng)
+        ? calcDistanceMeters(_nativeGpsCoords.lat, _nativeGpsCoords.lng, trip.pickupLat, trip.pickupLng)
+        : (reason === "CUSTOMER_NO_SHOW" && waitMins >= 10 ? 50 : 9999);
+
+      const btn = document.getElementById("btn-confirm-driver-cancel");
+      if (btn) { btn.disabled = true; btn.textContent = "Cancelling..."; }
+      try {
+        const res = await ApiClient.driverCancelTrip(_activeCancelBookingId, reason, _driverToken, distMeters, waitMins);
+        closeCancelDrawer();
+        if (res && res.success) {
+          alert(res.message || "Trip cancelled.");
+          await loadDriverTrips();
+        } else {
+          alert(res?.message || "Could not cancel trip.");
+        }
+      } catch (e) {
+        alert("Network error while cancelling trip.");
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = "Confirm Cancellation"; }
+      }
+    }
+
+    function openTollCompleteModal(bookingId) {
+      _activeTollBookingId = bookingId;
+      _tollReceiptDataUrl = "";
+      const trip = _allDriverTrips.find(t => t.bookingId === bookingId);
+      const bal = trip ? (trip.balanceDue !== undefined ? Number(trip.balanceDue) : Number(trip.totalFare || 0)) : 0;
+      const isPaidOnline = trip && (String(trip.paymentMethod || "").includes("full") || String(trip.paymentStatus || "").toUpperCase() === "PAID");
+
+      document.getElementById("toll-extra-amount").value = "";
+      const fileInp = document.getElementById("toll-receipt-file");
+      if (fileInp) fileInp.value = "";
+      const prevEl = document.getElementById("toll-receipt-preview");
+      if (prevEl) prevEl.style.display = "none";
+
+      const balBox = document.getElementById("toll-balance-summary");
+      if (balBox) {
+        balBox.innerHTML = isPaidOnline
+          ? `<div style="background:rgba(16,185,129,0.15); border:1.5px solid #10b981; padding:12px; border-radius:12px; text-align:center; color:#34d399; font-weight:900;">🛡️ 100% PAID ONLINE • ₹0 BASE CASH TO COLLECT<br><span style="font-size:11px; font-weight:600; color:#cbd5e1;">Only collect extra toll/parking if applicable</span></div>`
+          : `<div style="background:rgba(245,158,11,0.12); border:1.5px solid #f59e0b; padding:12px; border-radius:12px; text-align:center; color:#fbbf24; font-weight:900; font-size:16px;">COLLECT BALANCE: ₹${bal.toLocaleString('en-IN')}<br><span style="font-size:11px; font-weight:600; color:#cbd5e1;">Plus any extra Toll / State Tax / Parking entered below</span></div>`;
+      }
+      document.getElementById("driver-toll-modal").classList.add("open");
+    }
+
+    function closeTollCompleteModal() {
+      _activeTollBookingId = null;
+      document.getElementById("driver-toll-modal").classList.remove("open");
+    }
+
+    function handleTollReceiptChange(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        _tollReceiptDataUrl = ev.target.result || "";
+        const prev = document.getElementById("toll-receipt-preview");
+        if (prev) {
+          prev.src = _tollReceiptDataUrl;
+          prev.style.display = "block";
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function showTollUpiQr() {
+      if (!_activeTollBookingId) return;
+      const trip = _allDriverTrips.find(t => t.bookingId === _activeTollBookingId);
+      const baseBal = trip ? (trip.balanceDue !== undefined ? Number(trip.balanceDue) : Number(trip.totalFare || 0)) : 0;
+      const extra = Number(document.getElementById("toll-extra-amount").value || 0) || 0;
+      const isPaidOnline = trip && (String(trip.paymentMethod || "").includes("full") || String(trip.paymentStatus || "").toUpperCase() === "PAID");
+      const totalCollect = (isPaidOnline ? 0 : baseBal) + extra;
+      openUpiQrModal(_activeTollBookingId, totalCollect);
+    }
+
+    async function submitTollAndFinish() {
+      if (!_activeTollBookingId) return;
+      const extra = Number(document.getElementById("toll-extra-amount").value || 0) || 0;
+      const bId = _activeTollBookingId;
+      closeTollCompleteModal();
+      await updateTripStatus(bId, "COMPLETED", `Completed safely (Extra Toll/Tax: ₹${extra})`, "", extra, _tollReceiptDataUrl);
+    }
+
+    function openUpiQrModal(bookingId, amount) {
+      const upiId = (_driverProfile && _driverProfile.upiId) ? _driverProfile.upiId : "8002141816@ybl";
+      const amt = Math.max(0, Math.round(Number(amount) || 0));
+      const upiUri = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent("OneWayTaxiBihar")}&am=${amt}&cu=INR&tn=${encodeURIComponent("Trip_" + bookingId)}`;
+      const qrImgUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(upiUri)}`;
+
+      document.getElementById("upi-qr-image").src = qrImgUrl;
+      document.getElementById("upi-qr-amount").textContent = `₹${amt.toLocaleString('en-IN')}`;
+      document.getElementById("upi-qr-handle").textContent = `UPI ID: ${upiId}`;
+      const payBtn = document.getElementById("upi-deep-link-btn");
+      if (payBtn) {
+        payBtn.onclick = () => {
+          if (window.__NATIVE_BRIDGE__ && window.__NATIVE_BRIDGE__.openUpi) {
+            window.__NATIVE_BRIDGE__.openUpi(upiUri);
+          } else {
+            window.location.href = upiUri;
+          }
+        };
+      }
+      document.getElementById("driver-upi-modal").classList.add("open");
+    }
+
+    function closeUpiQrModal() {
+      document.getElementById("driver-upi-modal").classList.remove("open");
+    }
+
+    function initSwipeSlider(trackId, onComplete) {
+      const track = document.getElementById(trackId);
+      if (!track) return;
+      const thumb = track.querySelector(".swipe-slider-thumb");
+      if (!thumb) return;
+
+      let dragging = false;
+      let startX = 0;
+      let currentX = 0;
+
+      const getMaxSlide = () => Math.max(40, track.clientWidth - thumb.clientWidth - 10);
+
+      const startDrag = (clientX) => {
+        dragging = true;
+        startX = clientX;
+        thumb.style.transition = "none";
+      };
+
+      const moveDrag = (clientX) => {
+        if (!dragging) return;
+        const max = getMaxSlide();
+        const dx = Math.min(max, Math.max(0, clientX - startX));
+        currentX = dx;
+        thumb.style.transform = `translateX(${dx}px)`;
+      };
+
+      const endDrag = async () => {
+        if (!dragging) return;
+        dragging = false;
+        const max = getMaxSlide();
+        thumb.style.transition = "transform 0.2s ease";
+        if (currentX >= max * 0.78) {
+          thumb.style.transform = `translateX(${max}px)`;
+          currentX = 0;
+          await onComplete();
+          thumb.style.transform = "translateX(0px)";
+        } else {
+          currentX = 0;
+          thumb.style.transform = "translateX(0px)";
+        }
+      };
+
+      thumb.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        try { thumb.setPointerCapture(e.pointerId); } catch (err) { }
+        startDrag(e.clientX);
+      });
+      thumb.addEventListener("pointermove", (e) => moveDrag(e.clientX));
+      thumb.addEventListener("pointerup", endDrag);
+      thumb.addEventListener("pointercancel", endDrag);
+    }
+
     function renderTrips() {
+      applyLanguageLabels();
       renderDutyStatus();
 
       const activeTrips = _allDriverTrips.filter(t => t.bookingStatus !== "COMPLETED" && t.bookingStatus !== "CANCELLED");
@@ -1061,94 +2030,144 @@ async function acceptAvailableTrip(bookingId) {
 
       const listEl = document.getElementById("driver-trips-list");
 
-      // Tab 1: Available Trips in Live Queue
+      // STAGE 1: Incoming Booking Offers in Live Queue (with 25s Countdown Timer & 54px Accept/Decline)
       if (_currentTab === "available") {
         if (_availableQueueTrips.length === 0) {
           listEl.innerHTML = `
             <div style="text-align: center; padding: 40px 16px; background: var(--driver-card); border-radius: 14px; border: 1px dashed var(--driver-border);">
-              <div style="font-size: 28px; margin-bottom: 8px; color: #64748b;">
-                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-              </div>
-              <h4 style="margin: 0 0 6px 0; font-size: 16px; color: #f8fafc;">Live Pool is Quiet</h4>
-              <p style="font-size: 13px; color: #94a3b8; margin: 0;">
-                All current requests have been assigned. New incoming bookings from passengers will appear here instantly!
-              </p>
+              <h4 style="margin: 0 0 6px 0; font-size: 16px;">${tDrv("noAvailTitle")}</h4>
+              <p style="font-size: 13px; color: #94a3b8; margin: 0;">${tDrv("noAvailDesc")}</p>
             </div>
           `;
           return;
         }
 
         listEl.innerHTML = _availableQueueTrips.map(t => {
+          if (!_offerCountdowns.has(t.bookingId)) {
+            _offerCountdowns.set(t.bookingId, 25);
+          }
+          const secLeft = _offerCountdowns.get(t.bookingId);
+          const pct = Math.round((secLeft / 25) * 100);
+          const grossFare = Number(t.totalFare) || 0;
+          const netPayout = Math.round(grossFare * 0.85);
+          const tripTypeBadge = (String(t.tripType || "one-way").toLowerCase().includes("round")) ? "↩ Round-Trip" : "➔ One-Way";
+
           return `
-            <div class="driver-trip-card" style="border: 1.5px solid #f97316; background: #0c1524;">
-              <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
+            <div class="driver-trip-card" style="border: 2px solid ${t.is_high_priority ? '#ef4444' : '#f97316'};">
+              <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;">
                 <div>
-                  <span style="font-size: 10.5px; font-weight: 800; color: #f97316; background: rgba(249, 115, 22, 0.15); padding: 2px 8px; border-radius: 4px;">UNASSIGNED BOOKING</span>
-                  <span style="font-size:10px;font-weight:800;color:#F59E0B;background:rgba(245,158,11,0.15);padding:2px 8px;border-radius:4px;margin-left:6px;animation:broadcastPulse 1.5s ease-in-out infinite;">📡 BROADCASTING</span>
+                  ${t.is_high_priority ? `<span style="font-size: 10.5px; font-weight: 900; color: #ffffff; background: #dc2626; padding: 3px 8px; border-radius: 4px; margin-right: 6px;">🔥 HIGH PRIORITY</span>` : `<span style="font-size: 10.5px; font-weight: 800; color: #f97316; background: rgba(249, 115, 22, 0.15); padding: 2px 8px; border-radius: 4px;">NEW OFFER</span>`}
+                  <span style="font-size:10px;font-weight:800;color:#F59E0B;background:rgba(245,158,11,0.15);padding:2px 8px;border-radius:4px;margin-left:4px;">${tripTypeBadge}</span>
                   ${getSourceBadge(t)}
-                  <h4 style="margin: 6px 0 0 0; font-size: 17px; font-weight: 800; color: #f8fafc;">${t.originCity} ➔ ${t.destCity}</h4>
+                  <h4 style="margin: 8px 0 0 0; font-size: 18px; font-weight: 900;">${t.originCity} ➔ ${t.destCity}</h4>
                 </div>
                 <div style="text-align: right;">
-                  <span style="font-size: 18px; font-weight: 900; color: #34d399;">₹${(t.totalFare || 0).toLocaleString('en-IN')}</span>
-                  <div style="font-size: 11px; color: #94a3b8;">${t.fleetClass || 'Cab'}</div>
+                  <div style="font-size: 10px; font-weight: 800; color: #94a3b8;">YOUR NET PAYOUT</div>
+                  <span style="font-size: 22px; font-weight: 900; color: #10b981;">₹${netPayout.toLocaleString('en-IN')}</span>
+                  <div style="font-size: 11px; color: #94a3b8;">Gross ₹${grossFare.toLocaleString('en-IN')} • ${t.fleetClass || 'Cab'}</div>
                 </div>
               </div>
-              <div style="font-size: 12.5px; color: #cbd5e1; line-height: 1.5; margin-bottom: 12px; background: #090d16; padding: 10px; border-radius: 8px;">
-                <div>Pickup: <strong>${t.pickupAddress || t.originCity}</strong></div>
-                <div>Drop: <strong>${t.dropAddress || t.destCity}</strong></div>
-                <div style="font-size:14px; font-weight:900; color:#EF4444; margin:4px 0;">📅 ${formatPickupDateTime(t.pickupDate, t.pickupTime) || t.pickupDate || 'Today'}</div>
-                <div>Distance: <strong>~${t.distanceKm || '?'} KM</strong></div>
+
+              <!-- 25s Countdown Progress -->
+              <div style="display:flex; justify-content:space-between; font-size:11.5px; font-weight:800; color:#f59e0b; margin-top:4px;">
+                <span>⏱️ Respond Before Timeout</span>
+                <span id="offer-timer-${t.bookingId}">${secLeft}s</span>
               </div>
-              <div style="display:flex;gap:8px;margin-top:4px;">
-              <button type="button" onclick="rejectBroadcastTrip('${t.bookingId}')" style="flex:1;padding:10px;border-radius:10px;border:1.5px solid #EF4444;background:transparent;color:#EF4444;font-weight:800;font-size:12px;cursor:pointer;">Skip</button>
-              <button type="button" class="driver-step-btn btn-step-accept" onclick="claimBroadcastTrip('${t.bookingId}')" style="flex:2;font-size:14px;font-weight:900;">⚡ CLAIM TRIP</button>
-            </div>
+              <div class="offer-timer-bar-wrap">
+                <div class="offer-timer-bar-fill" id="offer-bar-${t.bookingId}" style="width:${pct}%;"></div>
+              </div>
+
+              <div class="driver-info-box" style="font-size: 13px; line-height: 1.55; margin-bottom: 14px; background: #090d16; padding: 12px; border-radius: 10px; border: 1px solid #1e293b;">
+                <div>📍 <strong>Pickup (${t.pickupDistanceKm || '~2.5'} km away):</strong> ${t.pickupAddress || t.originCity}</div>
+                <div>🏁 <strong>Drop:</strong> ${t.dropAddress || t.destCity}</div>
+                <div style="font-size:13.5px; font-weight:900; color:#ef4444; margin-top:4px;">📅 ${formatPickupDateTime(t.pickupDate, t.pickupTime) || t.pickupDate || 'Today'} (~${t.distanceKm || '?'} KM)</div>
+              </div>
+
+              <div style="display:flex; gap:10px;">
+                <button type="button" class="driver-step-btn btn-step-decline" onclick="declineTripOffer('${t.bookingId}')" style="flex:1; min-height:54px;">${tDrv("declineTrip")}</button>
+                <button type="button" class="driver-step-btn btn-step-accept" onclick="claimBroadcastTrip('${t.bookingId}')" style="flex:2; min-height:54px; font-size:15px;">⚡ ${tDrv("acceptTrip")}</button>
+              </div>
             </div>
           `;
         }).join("");
         return;
       }
 
-      // Tab 2 & 3: Active or History Trips
+      // Tab 2 & 3: Active 4-Stage Flow or History (+ Fines)
       const displayTrips = _currentTab === "active" ? activeTrips : completedTrips;
 
-      if (displayTrips.length === 0) {
+      if (displayTrips.length === 0 && (_currentTab !== "history" || _driverFines.length === 0)) {
         listEl.innerHTML = `
           <div style="text-align: center; padding: 40px 16px; background: var(--driver-card); border-radius: 14px; border: 1px dashed var(--driver-border);">
-            <div style="font-size: 28px; margin-bottom: 8px; color: #64748b;">
-              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-            </div>
-            <h4 style="margin: 0 0 6px 0; font-size: 16px; color: #f8fafc;">
-              ${_currentTab === 'active' ? 'No active trips right now' : 'No completed trips in history'}
-            </h4>
-            <p style="font-size: 13px; color: #94a3b8; margin: 0;">
-              ${_currentTab === 'active' ? 'Check the "Live Queue" tab to accept unassigned passenger bookings or wait for dispatch.' : 'Finished trips will appear here with fare settlements.'}
-            </p>
+            <h4 style="margin: 0 0 6px 0; font-size: 16px;">${_currentTab === 'active' ? tDrv("noActiveTitle") : tDrv("noHistTitle")}</h4>
+            <p style="font-size: 13px; color: #94a3b8; margin: 0;">${_currentTab === 'active' ? tDrv("noActiveDesc") : ''}</p>
           </div>
         `;
         return;
       }
 
-      listEl.innerHTML = displayTrips.map(t => {
-        const mapUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(t.pickupAddress || t.originCity)}`;
-        const isAssigned = t.bookingStatus === "ACCEPTED" || t.bookingStatus === "DRIVER ASSIGNED" || t.bookingStatus === "CONFIRMED";
-        const isWay = t.bookingStatus === "DRIVER ON THE WAY" || t.bookingStatus === "ON THE WAY";
-        const isArrived = t.bookingStatus === "ARRIVED";
-        const isStarted = t.bookingStatus === "TRIP STARTED";
-        const isCompleted = t.bookingStatus === "COMPLETED";
+      const cardsHtml = displayTrips.map(t => {
+        const st = String(t.bookingStatus || "").toUpperCase();
+        const isAssigned = st === "ACCEPTED" || st === "DRIVER ASSIGNED" || st === "CONFIRMED";
+        const isWay = st === "DRIVER ON THE WAY" || st === "ON THE WAY";
+        const isArrived = st === "ARRIVED";
+        const isStarted = st === "TRIP STARTED";
+        const isCompleted = st === "COMPLETED";
 
-        let actionBtn = '';
+        const balDue = t.balanceDue !== undefined ? Number(t.balanceDue) : Number(t.totalFare || 0);
+        const navTarget = isStarted ? (t.dropAddress || t.destCity) : (t.pickupAddress || t.originCity);
+        const navLat = isStarted ? t.dropLat : t.pickupLat;
+        const navLng = isStarted ? t.dropLng : t.pickupLng;
+
+        // Build Stage Action Zone (Bottom Thumb Zone >= 54px)
+        let actionZone = "";
         if (isAssigned) {
-          actionBtn = `<button type="button" class="driver-step-btn btn-step-way" onclick="updateTripStatus('${t.bookingId}', 'DRIVER ON THE WAY', 'Chauffeur moving to pickup location')">I am On The Way (Heading to Pickup) →</button>`;
+          actionZone = `
+            <button type="button" class="driver-step-btn btn-step-way" onclick="updateTripStatus('${t.bookingId}', 'DRIVER ON THE WAY', 'Chauffeur moving to pickup location')">${tDrv("onTheWay")}</button>
+            <button type="button" onclick="openCancelDrawer('${t.bookingId}')" style="width:100%; min-height:46px; margin-top:10px; background:transparent; border:1px solid #475569; color:#94a3b8; border-radius:10px; font-weight:700; cursor:pointer;">${tDrv("cancelTrip")}</button>
+          `;
         } else if (isWay) {
-          actionBtn = `<button type="button" class="driver-step-btn btn-step-arrived" onclick="updateTripStatus('${t.bookingId}', 'ARRIVED', 'Chauffeur arrived at passenger doorstep')">Arrived at Passenger Doorstep →</button>`;
+          actionZone = `
+            <button type="button" class="driver-step-btn btn-step-arrived" onclick="updateTripStatus('${t.bookingId}', 'ARRIVED', 'Chauffeur arrived at passenger doorstep')">${tDrv("arrivedDoorstep")}</button>
+            <button type="button" onclick="openCancelDrawer('${t.bookingId}')" style="width:100%; min-height:46px; margin-top:10px; background:transparent; border:1px solid #475569; color:#94a3b8; border-radius:10px; font-weight:700; cursor:pointer;">${tDrv("cancelTrip")}</button>
+          `;
         } else if (isArrived) {
-          actionBtn = `<button type="button" class="driver-step-btn btn-step-start" onclick="updateTripStatus('${t.bookingId}', 'TRIP STARTED', 'Passenger boarded, verified OTP')">Verify OTP &amp; Start Journey →</button>`;
+          // STAGE 3: Large 4-Digit Numeric OTP + Swipe-to-Confirm Slider
+          actionZone = `
+            <div style="margin-top:8px; padding:12px; border-radius:12px; border:1.5px solid #f59e0b; background:rgba(245,158,11,0.08);">
+              <div style="font-size:12px; font-weight:800; color:#fbbf24; margin-bottom:8px; text-align:center;">🔐 ASK CUSTOMER FOR 4-DIGIT START OTP</div>
+              <input type="tel" inputmode="numeric" maxlength="4" id="otp-input-${t.bookingId}" class="driver-otp-input" placeholder="• • • •" autocomplete="off">
+              <div class="swipe-slider-track" id="swipe-start-${t.bookingId}">
+                <div class="swipe-slider-thumb">➜</div>
+                <div class="swipe-slider-text">${tDrv("swipeStart")}</div>
+              </div>
+              <button type="button" onclick="openCancelDrawer('${t.bookingId}')" style="width:100%; min-height:44px; margin-top:10px; background:transparent; border:1px solid #475569; color:#94a3b8; border-radius:10px; font-weight:700; cursor:pointer;">${tDrv("cancelTrip")} / No-Show</button>
+            </div>
+          `;
         } else if (isStarted) {
-          actionBtn = `<button type="button" class="driver-step-btn btn-step-complete" onclick="updateTripStatus('${t.bookingId}', 'COMPLETED', 'Passenger reached safely')">Complete Trip &amp; Collect ₹${(t.balanceDue !== undefined ? t.balanceDue : t.totalFare).toLocaleString('en-IN')} →</button>`;
+          // STAGE 4: Complete & Payment (UPI QR + Toll + Swipe-to-Complete)
+          actionZone = `
+            <div style="margin-top:8px;">
+              <button type="button" onclick="openUpiQrModal('${t.bookingId}', ${balDue})" style="width:100%; min-height:54px; margin-bottom:10px; background:#0f172a; border:2px solid #10b981; color:#34d399; border-radius:12px; font-weight:900; font-size:14px; cursor:pointer;">
+                📱 Show Dynamic UPI QR (₹${balDue.toLocaleString('en-IN')})
+              </button>
+              <div class="swipe-slider-track" id="swipe-finish-${t.bookingId}">
+                <div class="swipe-slider-thumb">✓</div>
+                <div class="swipe-slider-text">${tDrv("swipeComplete")}</div>
+              </div>
+            </div>
+          `;
         } else {
-          actionBtn = `<div style="text-align: center; font-weight: 800; color: #34d399; font-size: 13.5px; padding: 10px; background: rgba(16, 185, 129, 0.1); border-radius: 8px;">✓ Finished (${t.bookingStatus})</div>`;
+          actionZone = `<div style="text-align: center; font-weight: 800; color: #34d399; font-size: 13.5px; padding: 10px; background: rgba(16, 185, 129, 0.1); border-radius: 8px;">✓ Finished (${t.bookingStatus}) ${t.extraCharges ? `• Extra Tolls: ₹${t.extraCharges}` : ''}</div>`;
         }
+
+        // Quick Preset Hindi Message Chips (Stage 2 & 3 before ride starts)
+        const presetHtml = (!isStarted && !isCompleted) ? `
+          <div class="preset-chips-bar">
+            <button type="button" class="preset-chip" onclick="sendPresetMessage('Main pickup location par pahunch gaya hoon', '${t.passengerPhone || ''}')">💬 "Main pickup location par pahunch gaya hoon"</button>
+            <button type="button" class="preset-chip" onclick="sendPresetMessage('Traffic mein hoon, 5 min lagenge', '${t.passengerPhone || ''}')">💬 "Traffic mein hoon, 5 min lagenge"</button>
+          </div>
+        ` : "";
 
         return `
           <div class="driver-trip-card">
@@ -1156,49 +2175,104 @@ async function acceptAvailableTrip(bookingId) {
               <div>
                 <span style="font-size: 11px; font-weight: 800; color: #f97316; background: rgba(249, 115, 22, 0.15); padding: 2px 8px; border-radius: 4px; font-family: monospace;">${t.bookingId}</span>
                 ${getSourceBadge(t)}
-                <h4 style="margin: 6px 0 0 0; font-size: 17px; font-weight: 800; color: #f8fafc;">${t.originCity} ➔ ${t.destCity}</h4>
+                <h4 style="margin: 6px 0 0 0; font-size: 17px; font-weight: 900;">${t.originCity} ➔ ${t.destCity}</h4>
               </div>
               <div style="text-align: right;">
-                <span style="font-size: 18px; font-weight: 900; color: #34d399;">₹${(t.totalFare || 0).toLocaleString('en-IN')}</span>
-                <div style="font-size: 11px; color: #94a3b8;">${t.paymentMethod || 'Cash'} • Balance Due: ₹${(t.balanceDue !== undefined ? t.balanceDue : t.totalFare).toLocaleString('en-IN')}</div>
+                <span style="font-size: 19px; font-weight: 900; color: #10b981;">₹${(t.totalFare || 0).toLocaleString('en-IN')}</span>
+                <div style="font-size: 11px; color: #94a3b8;">${t.paymentMethod || 'Cash'} • Collect: ₹${balDue.toLocaleString('en-IN')}</div>
               </div>
             </div>
 
             <div class="driver-stepper">
-              <div class="step-item ${isAssigned ? 'active' : 'completed'}">1. Assigned</div>
+              <div class="step-item ${isAssigned ? 'active' : 'completed'}">1. Offer</div>
               <span>➔</span>
-              <div class="step-item ${isWay ? 'active' : (isArrived || isStarted || isCompleted ? 'completed' : '')}">2. On Way</div>
+              <div class="step-item ${isWay ? 'active' : (isArrived || isStarted || isCompleted ? 'completed' : '')}">2. En Route</div>
               <span>➔</span>
-              <div class="step-item ${isArrived ? 'active' : (isStarted || isCompleted ? 'completed' : '')}">3. Arrived</div>
+              <div class="step-item ${isArrived ? 'active' : (isStarted || isCompleted ? 'completed' : '')}">3. Start OTP</div>
               <span>➔</span>
-              <div class="step-item ${isStarted ? 'active' : (isCompleted ? 'completed' : '')}">4. In Trip</div>
-              <span>➔</span>
-              <div class="step-item ${isCompleted ? 'completed active' : ''}">5. Done</div>
+              <div class="step-item ${isStarted ? 'active' : (isCompleted ? 'completed' : '')}">4. Pay &amp; End</div>
             </div>
 
-            <div style="font-size: 13px; color: #cbd5e1; line-height: 1.6; margin-bottom: 14px; background: #090d16; padding: 12px; border-radius: 8px; border: 1px solid #1e293b;">
-              <div><strong>Pickup:</strong> ${t.pickupAddress}</div>
-              <div><strong>Drop:</strong> ${t.dropAddress}</div>
-              <div style="margin-top: 4px; color: #94a3b8; font-size: 12px;"><strong>Schedule:</strong> ${t.pickupDate} at ${t.pickupTime} (~${t.distanceKm} KM)</div>
+            <div class="driver-info-box" style="font-size: 13px; line-height: 1.6; margin-bottom: 12px; background: #090d16; padding: 12px; border-radius: 10px; border: 1px solid #1e293b;">
+              <div>👤 <strong>Rider:</strong> ${t.passengerName || 'Passenger'}</div>
+              <div>📍 <strong>Pickup:</strong> ${t.pickupAddress}</div>
+              <div>🏁 <strong>Drop:</strong> ${t.dropAddress}</div>
+              <div style="margin-top: 4px; color: #94a3b8; font-size: 12px;">📅 ${t.pickupDate} at ${t.pickupTime} (~${t.distanceKm} KM)</div>
             </div>
 
-            <div style="display: flex; gap: 8px; margin-bottom: 14px;">
-              <a href="tel:${t.passengerPhone}" class="btn-call-customer" style="flex: 1; justify-content: center;">
-                Call ${t.passengerName} (${t.passengerPhone})
-              </a>
-              <a href="${mapUrl}" target="_blank" rel="noopener noreferrer" class="btn-nav-map">
-                Maps
-              </a>
-            </div>
+            ${!isCompleted ? `
+              <div style="display: flex; gap: 10px; margin-bottom: 8px;">
+                <button type="button" onclick="openNativeCall('${t.passengerPhone || ''}')" class="btn-call-customer" style="flex: 1; min-height: 54px; justify-content: center; border:none; cursor:pointer; font-size:14px;">
+                  📞 ${tDrv("callRider")} (${t.passengerPhone || 'N/A'})
+                </button>
+                <button type="button" onclick="openNativeNav('${navLat || ''}', '${navLng || ''}', '${String(navTarget).replace(/'/g, '')}')" class="btn-nav-map" style="min-height: 54px; padding:0 18px; border:none; cursor:pointer; font-size:14px;">
+                  🧭 ${tDrv("navigateMaps")}
+                </button>
+              </div>
+            ` : ''}
 
-            <div>${actionBtn}</div>
+            ${presetHtml}
+            <div>${actionZone}</div>
           </div>
         `;
       }).join("");
+
+      const finesHtml = (_currentTab === "history" && _driverFines.length > 0) ? `
+        <div style="margin-top:16px;">
+          <h4 style="font-size:14px; font-weight:900; color:#f87171; margin-bottom:10px;">⚠️ Wallet Fines &amp; Penalty Receipts</h4>
+          ${_driverFines.map(f => `
+            <div style="background:rgba(220,38,38,0.1); border:1px solid #dc2626; border-radius:12px; padding:12px; margin-bottom:10px;">
+              <div style="display:flex; justify-content:space-between; font-weight:900; color:#fca5a5;">
+                <span>Admin Fine Receipt (${f.id})</span>
+                <span>-₹${Number(f.amount).toLocaleString('en-IN')}</span>
+              </div>
+              <div style="font-size:12.5px; color:#e2e8f0; margin-top:4px;">Reason: ${f.remark}</div>
+              <div style="font-size:11px; color:#94a3b8; margin-top:4px;">Balance After Fine: ₹${Number(f.new_balance).toLocaleString('en-IN')} • ${new Date(f.created_at).toLocaleString()}</div>
+            </div>
+          `).join("")}
+        </div>
+      ` : "";
+
+      listEl.innerHTML = cardsHtml + finesHtml;
+
+      // Bind Swipe-to-Confirm Sliders for Arrived (OTP Start) and In-Transit (Finish + Toll)
+      if (_currentTab === "active") {
+        displayTrips.forEach(t => {
+          const st = String(t.bookingStatus || "").toUpperCase();
+          if (st === "ARRIVED") {
+            initSwipeSlider(`swipe-start-${t.bookingId}`, async () => {
+              await updateTripStatus(t.bookingId, "TRIP STARTED", "Passenger boarded, verified OTP");
+            });
+          } else if (st === "TRIP STARTED") {
+            initSwipeSlider(`swipe-finish-${t.bookingId}`, async () => {
+              openTollCompleteModal(t.bookingId);
+            });
+          }
+        });
+      }
     }
 
-    // Initialize
+    // Initialize Theme (Follows phone OS light/dark default unless manually toggled), Language & Driver Console
+    function applySystemOrSavedTheme() {
+      const savedTheme = localStorage.getItem("otb_driver_theme");
+      const prefersLight = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
+      const shouldBeLight = savedTheme ? savedTheme === "light" : prefersLight;
+      document.body.classList.toggle("light-theme", shouldBeLight);
+      const btnTheme = document.getElementById("btn-driver-theme");
+      if (btnTheme) btnTheme.textContent = shouldBeLight ? "☀️ Day" : "🌙 Night";
+    }
+
+    if (window.matchMedia) {
+      try {
+        window.matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => {
+          if (!localStorage.getItem("otb_driver_theme")) applySystemOrSavedTheme();
+        });
+      } catch (e) { }
+    }
+
     window.addEventListener("DOMContentLoaded", () => {
+      applySystemOrSavedTheme();
+      applyLanguageLabels();
       initDriver();
     });
   </script>
@@ -1256,7 +2330,7 @@ async function acceptAvailableTrip(bookingId) {
       if (boxBanner) boxBanner.style.display = 'none';
     });
   </script>
-  
+
   <!-- Chauffeur Async Operation Loading Feedback Overlay -->
   <div id="driver-loading-spinner-overlay" class="driver-loading-overlay spinner skeleton" style="display:none;">
     <div class="driver-spinner spinner"></div>
@@ -1264,13 +2338,103 @@ async function acceptAvailableTrip(bookingId) {
   </div>
 
   <!-- Dedicated Chauffeur Legal Footer -->
-  <footer class="driver-legal-footer" style="padding: 20px 16px; text-align: center; font-size: 12px; color: #64748b; border-top: 1px solid #1e293b; margin-top: auto;">
+  <footer class="driver-legal-footer"
+    style="padding: 20px 16px; text-align: center; font-size: 12px; color: #64748b; border-top: 1px solid #1e293b; margin-top: auto;">
     <p style="margin: 0 0 6px 0;">OneWayTaxiBihar Chauffeur & Driver Partner Portal</p>
     <p style="margin: 0;">
-      <a href="/privacy-policy.html" style="color: #10b981; text-decoration: none; margin-right: 16px; font-weight: 500;">Privacy Policy</a>
-      <a href="/terms-of-service.html" style="color: #10b981; text-decoration: none; font-weight: 500;">Terms of Service</a>
+      <a href="/privacy-policy.html"
+        style="color: #10b981; text-decoration: none; margin-right: 16px; font-weight: 500;">Privacy Policy</a>
+      <a href="/terms-of-service.html" style="color: #10b981; text-decoration: none; font-weight: 500;">Terms of
+        Service</a>
     </p>
   </footer>
+  <!-- Cancel Trip Bottom Drawer -->
+  <div id="driver-cancel-drawer" class="driver-drawer-backdrop" onclick="if(event.target===this) closeCancelDrawer()">
+    <div class="driver-drawer-sheet">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 style="margin:0; font-size:17px; font-weight:900;">Cancel Active Trip</h3>
+        <button type="button" onclick="closeCancelDrawer()"
+          style="background:transparent; border:none; color:#94a3b8; font-size:20px; cursor:pointer;">✕</button>
+      </div>
+      <div id="cancel-noshow-status"></div>
+      <div style="margin-bottom:14px;">
+        <label class="cancel-reason-opt"><input type="radio" name="driver-cancel-reason" value="Vehicle breakdown">
+          Vehicle breakdown / tyre puncture</label>
+        <label class="cancel-reason-opt"><input type="radio" name="driver-cancel-reason"
+            value="Traffic / route blockage"> Heavy highway traffic / route issue</label>
+        <label class="cancel-reason-opt"><input type="radio" name="driver-cancel-reason" value="Customer unreachable">
+          Customer phone unreachable</label>
+        <label class="cancel-reason-opt"><input type="radio" name="driver-cancel-reason" value="CUSTOMER_NO_SHOW">
+          Customer No-Show (waited 10+ mins at pickup)</label>
+        <label class="cancel-reason-opt"><input type="radio" name="driver-cancel-reason" value="Personal emergency">
+          Personal / family emergency</label>
+      </div>
+      <div style="display:flex; gap:10px;">
+        <button type="button" onclick="closeCancelDrawer()"
+          style="flex:1; min-height:50px; background:#1e293b; border:none; color:#cbd5e1; border-radius:12px; font-weight:800; cursor:pointer;">Keep
+          Trip</button>
+        <button type="button" id="btn-confirm-driver-cancel" onclick="submitTripCancel()"
+          style="flex:1.5; min-height:50px; background:#dc2626; border:none; color:white; border-radius:12px; font-weight:900; cursor:pointer;">Confirm
+          Cancellation</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stage 4 Complete & Toll/Parking Receipt Modal -->
+  <div id="driver-toll-modal" class="driver-drawer-backdrop" onclick="if(event.target===this) closeTollCompleteModal()">
+    <div class="driver-modal-center">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <h3 style="margin:0; font-size:17px; font-weight:900;">Complete Ride &amp; Settlement</h3>
+        <button type="button" onclick="closeTollCompleteModal()"
+          style="background:transparent; border:none; color:#94a3b8; font-size:20px; cursor:pointer;">✕</button>
+      </div>
+      <div id="toll-balance-summary" style="margin-bottom:14px;"></div>
+      <div class="form-group-driver">
+        <label>EXTRA TOLL / STATE TAX / PARKING (OPTIONAL ₹)</label>
+        <input type="number" id="toll-extra-amount" placeholder="0" min="0"
+          style="width:100%; height:48px; background:#090d16; border:1px solid #334155; border-radius:10px; color:white; padding:0 12px; font-size:16px; font-weight:800;">
+      </div>
+      <div class="form-group-driver" style="margin-bottom:14px;">
+        <label>UPLOAD TOLL / PARKING RECEIPT PHOTO (OPTIONAL)</label>
+        <input type="file" id="toll-receipt-file" accept="image/*" capture="environment"
+          onchange="handleTollReceiptChange(this)" style="width:100%; font-size:12px; color:#cbd5e1;">
+        <img id="toll-receipt-preview" alt="Toll Receipt"
+          style="display:none; width:100%; max-height:110px; object-fit:cover; border-radius:8px; margin-top:8px; border:1px solid #334155;">
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <button type="button" onclick="showTollUpiQr()"
+          style="width:100%; min-height:50px; background:#0f172a; border:1.5px solid #10b981; color:#34d399; border-radius:12px; font-weight:800; cursor:pointer;">📱
+          Collect via Dynamic UPI QR</button>
+        <button type="button" onclick="submitTollAndFinish()"
+          style="width:100%; min-height:54px; background:#059669; border:none; color:white; border-radius:12px; font-weight:900; font-size:15px; cursor:pointer;">✓
+          Confirm Collection &amp; Finish Ride</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dynamic UPI QR Modal -->
+  <div id="driver-upi-modal" class="driver-drawer-backdrop" onclick="if(event.target===this) closeUpiQrModal()">
+    <div class="driver-modal-center" style="text-align:center;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="margin:0; font-size:17px; font-weight:900;">Scan &amp; Pay Fare via UPI</h3>
+        <button type="button" onclick="closeUpiQrModal()"
+          style="background:transparent; border:none; color:#94a3b8; font-size:20px; cursor:pointer;">✕</button>
+      </div>
+      <p style="font-size:12.5px; color:#94a3b8; margin:0 0 12px;">PhonePe • Google Pay • Paytm • BHIM</p>
+      <div style="background:white; padding:12px; border-radius:16px; display:inline-block; margin-bottom:12px;">
+        <img id="upi-qr-image" src="" alt="UPI QR" width="210" height="210" style="display:block; border-radius:8px;">
+      </div>
+      <div id="upi-qr-amount" style="font-size:24px; font-weight:900; color:#34d399;">₹0</div>
+      <div id="upi-qr-handle" style="font-size:12px; color:#cbd5e1; margin-bottom:14px;"></div>
+      <button type="button" id="upi-deep-link-btn"
+        style="width:100%; min-height:50px; background:#059669; border:none; color:white; border-radius:12px; font-weight:800; cursor:pointer; margin-bottom:8px;">Open
+        UPI App Intent</button>
+      <button type="button" onclick="closeUpiQrModal()"
+        style="width:100%; min-height:46px; background:#1e293b; border:none; color:#cbd5e1; border-radius:12px; font-weight:700; cursor:pointer;">Close</button>
+    </div>
+  </div>
+
   <script src="/js/analytics.js"></script>
 </body>
+
 </html>

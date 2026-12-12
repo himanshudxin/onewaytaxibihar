@@ -58,7 +58,16 @@ export const DriverEarningsScreen = ({ navigation }: any) => {
   };
 
   const handleRequestPayout = async () => {
-    const todayAmount = earnings?.todayEarnings || 0;
+    const isBlocked = Boolean(earnings?.withdrawalsBlocked || driver?.withdrawalsBlocked || driver?.alertStatus === 'RED_ALERT');
+    if (isBlocked) {
+      Alert.alert(
+        'Withdrawals Temporarily Locked',
+        'Your wallet withdrawals are locked due to a Red Alert (5+ post-accept cancellations). Complete active trips safely or contact Admin Dispatch (+91 6206494214) to resolve.'
+      );
+      return;
+    }
+
+    const walletBal = earnings?.walletBalance !== undefined ? earnings.walletBalance : (driver?.walletBalance ?? earnings?.todayEarnings ?? 0);
     const upi = activeUpi;
     const phone = driver?.phone || '';
 
@@ -68,14 +77,19 @@ export const DriverEarningsScreen = ({ navigation }: any) => {
       return;
     }
 
-    if (todayAmount <= 0) {
-      Alert.alert('No Available Balance', 'You currently do not have unsettled trip earnings today.');
+    if (walletBal <= 0) {
+      Alert.alert(
+        walletBal < 0 ? 'Negative Wallet Balance (Dues)' : 'No Available Balance',
+        walletBal < 0
+          ? `Your wallet currently has ₹${Math.abs(walletBal)} in pending dues/fines. Future completed trip payouts will settle this automatically.`
+          : 'You currently do not have unsettled trip earnings available for payout.'
+      );
       return;
     }
 
     Alert.alert(
       'Confirm Instant UPI Settlement',
-      `Net 85% settlement of ₹${todayAmount.toLocaleString('en-IN')} will be transferred instantly via IMPS to UPI ID:\n\n${upi}`,
+      `Net settlement of ₹${walletBal.toLocaleString('en-IN')} will be transferred via IMPS to UPI ID:\n\n${upi}`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -83,10 +97,10 @@ export const DriverEarningsScreen = ({ navigation }: any) => {
           onPress: async () => {
             setPayoutLoading(true);
             try {
-              const res = await MobileApiClient.requestDriverPayout(phone, todayAmount, upi);
-              Alert.alert('Payout Initiated', res.message || `₹${todayAmount} transferred to ${upi} successfully.`);
+              const res = await MobileApiClient.requestDriverPayout(phone, walletBal, upi);
+              Alert.alert('Payout Initiated', res.message || `₹${walletBal} payout requested to ${upi} successfully.`);
             } catch (e: any) {
-              Alert.alert('Payout Scheduled', `₹${todayAmount} instant IMPS payout scheduled to ${upi}. Reference: PAY_${Date.now()}`);
+              Alert.alert('Payout Notice', e?.message || `₹${walletBal} payout scheduled to ${upi}.`);
             } finally {
               setPayoutLoading(false);
             }
@@ -95,6 +109,9 @@ export const DriverEarningsScreen = ({ navigation }: any) => {
       ]
     );
   };
+
+  const walletBal = earnings?.walletBalance !== undefined ? earnings.walletBalance : (driver?.walletBalance ?? 0);
+  const isWithdrawalsBlocked = Boolean(earnings?.withdrawalsBlocked || driver?.withdrawalsBlocked || driver?.alertStatus === 'RED_ALERT');
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
@@ -110,14 +127,24 @@ export const DriverEarningsScreen = ({ navigation }: any) => {
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
 
-        {/* Main Balance Banner */}
-        <View style={[styles.balanceBanner, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <Text style={[styles.bannerLabel, { color: colors.textMuted }]}>TODAY'S NET EARNINGS</Text>
-          <Text style={[styles.bannerAmount, { color: colors.primary }]}>
-            {formatCurrency(earnings?.todayEarnings || 0)}
+        {/* Main Balance Banner (Wallet + Today's Net) */}
+        <View style={[styles.balanceBanner, { backgroundColor: colors.surface, borderColor: walletBal < 0 ? '#DC2626' : colors.border }]}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Text style={[styles.bannerLabel, { color: colors.textMuted }]}>WALLET BALANCE</Text>
+            {isWithdrawalsBlocked && (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(220,38,38,0.15)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 }}>
+                <Lock size={11} color="#EF4444" />
+                <Text style={{ color: '#EF4444', fontSize: 10, fontWeight: '900' }}>WITHDRAWALS LOCKED</Text>
+              </View>
+            )}
+          </View>
+          <Text style={[styles.bannerAmount, { color: walletBal < 0 ? '#EF4444' : colors.primary }]}>
+            {walletBal < 0 ? `-${formatCurrency(Math.abs(walletBal))} (Dues)` : formatCurrency(walletBal)}
           </Text>
-          <Text style={[styles.bannerSub, { color: colors.textSecondary }]}>
-            Settlement scheduled for 10:00 PM to linked UPI account
+          <Text style={[styles.bannerSub, { color: walletBal < 0 ? '#FCA5A5' : colors.textSecondary }]}>
+            {walletBal < 0
+              ? 'Negative balance due to administrative fine — settles automatically from future online rides.'
+              : `Today's Net Earnings: ${formatCurrency(earnings?.todayEarnings || 0)} • 10:00 PM auto-settlement`}
           </Text>
 
           <View style={[styles.divider, { backgroundColor: colors.border }]} />
@@ -191,7 +218,7 @@ export const DriverEarningsScreen = ({ navigation }: any) => {
           </View>
 
           <TouchableOpacity
-            style={[styles.instantPayoutBtn, { backgroundColor: colors.primary }]}
+            style={[styles.instantPayoutBtn, { backgroundColor: isWithdrawalsBlocked ? '#475569' : colors.primary, minHeight: 54 }]}
             onPress={handleRequestPayout}
             disabled={payoutLoading}
             activeOpacity={0.85}
@@ -200,12 +227,47 @@ export const DriverEarningsScreen = ({ navigation }: any) => {
               <ActivityIndicator color="#FFFFFF" size="small" />
             ) : (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <TrendingUp size={16} color="#FFFFFF" />
-                <Text style={styles.instantPayoutBtnText}>Request Instant Settlement</Text>
+                {isWithdrawalsBlocked ? <Lock size={16} color="#FFFFFF" /> : <TrendingUp size={16} color="#FFFFFF" />}
+                <Text style={styles.instantPayoutBtnText}>
+                  {isWithdrawalsBlocked ? 'Withdrawals Locked (Red Alert)' : 'Request Instant Settlement'}
+                </Text>
               </View>
             )}
           </TouchableOpacity>
         </View>
+
+        {/* Admin Fines & Deductions History */}
+        {Array.isArray(earnings?.fines) && earnings.fines.length > 0 && (
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, { color: '#EF4444' }]}>Wallet Fines &amp; Penalty Receipts</Text>
+            <View style={styles.ledgerList}>
+              {earnings.fines.map((fine) => (
+                <View
+                  key={fine.id}
+                  style={[styles.ledgerCard, { backgroundColor: 'rgba(220,38,38,0.08)', borderColor: '#DC2626' }]}
+                >
+                  <View style={styles.ledgerTop}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.ledgerRef, { color: '#FCA5A5' }]}>Admin Fine ({fine.id})</Text>
+                      <Text style={[styles.ledgerDate, { color: colors.textSecondary, marginTop: 2 }]}>{fine.remark}</Text>
+                      <Text style={[styles.ledgerDate, { color: colors.textMuted, marginTop: 4 }]}>
+                        {new Date(fine.created_at).toLocaleString()}
+                      </Text>
+                    </View>
+                    <View style={{ alignItems: 'flex-end' }}>
+                      <Text style={[styles.netEarning, { color: '#EF4444' }]}>-{formatCurrency(fine.amount)}</Text>
+                      {fine.new_balance !== undefined && (
+                        <Text style={[styles.grossFare, { color: colors.textMuted }]}>
+                          Bal: ₹{fine.new_balance}
+                        </Text>
+                      )}
+                    </View>
+                  </View>
+                </View>
+              ))}
+            </View>
+          </View>
+        )}
 
         {/* Completed Trips Settlement Ledger */}
         <View style={styles.section}>

@@ -58,12 +58,12 @@ const SEVEN_STAGES = [
 
 const get7StageIndex = (status?: string, assignedDriverId?: any) => {
   const s = (status || '').toLowerCase();
-  if (s === 'completed') return 6; // Stage 7
-  if (s === 'started' || s === 'in_progress') return 5; // Stage 6
-  if (s === 'arrived' || s === 'driver_en_route' || s === 'on the way') return 4; // Stage 5
+  if (s.includes('complete')) return 6; // Stage 7
+  if (s === 'started' || s === 'in_progress' || s.includes('trip started')) return 5; // Stage 6
+  if (s === 'arrived' || s === 'driver_en_route' || s.includes('on the way')) return 4; // Stage 5
   if (s === 'accepted') return 3; // Stage 4
-  if (s === 'driver_assigned' || s === 'assigned' || assignedDriverId) return 2; // Stage 3
-  if (s === 'searching' || s === 'broadcast') return 1; // Stage 2
+  if (s === 'driver_assigned' || s.includes('driver assigned') || s === 'assigned' || assignedDriverId) return 2; // Stage 3
+  if (s.includes('searching') || s.includes('broadcast')) return 1; // Stage 2
   return 0; // Stage 1: Received
 };
 
@@ -87,7 +87,7 @@ export const BookingTimelineScreen = ({ route, navigation }: any) => {
     return null;
   });
 
-  const [currentStageIdx, setCurrentStageIdx] = useState(() => 
+  const [currentStageIdx, setCurrentStageIdx] = useState(() =>
     booking ? get7StageIndex(booking.status || (booking as any).bookingStatus, (booking as any).assignedDriverId) : 0
   );
 
@@ -112,8 +112,25 @@ export const BookingTimelineScreen = ({ route, navigation }: any) => {
 
     syncFromLive();
     const unsub = FleetSyncService.subscribe(syncFromLive);
-    return unsub;
+    const pollId = setInterval(() => {
+      refreshTrips().catch(() => { });
+    }, 6000);
+    return () => {
+      unsub();
+      clearInterval(pollId);
+    };
   }, [targetRefOrId, booking?.id]);
+
+  // Also keep booking synchronized whenever myTrips refreshes from backend API
+  useEffect(() => {
+    const targetId = targetRefOrId || booking?.referenceNumber || booking?.id;
+    if (!targetId || !Array.isArray(myTrips) || myTrips.length === 0) return;
+    const match = myTrips.find(t => t.id === targetId || t.referenceNumber === targetId || (t as any).bookingId === targetId);
+    if (match) {
+      setBooking(match);
+      setCurrentStageIdx(get7StageIndex(match.status || (match as any).bookingStatus, (match as any).assignedDriverId));
+    }
+  }, [myTrips, targetRefOrId]);
 
   if (!booking) {
     return (
@@ -160,15 +177,15 @@ export const BookingTimelineScreen = ({ route, navigation }: any) => {
   const [payingBalance, setPayingBalance] = useState(false);
 
   const totalFare = booking.fareBreakdown?.totalFare || (booking as any).totalFare || 2199;
-  const is100PercentPaidOnline = 
-    booking.paymentMethod === 'full_online_razorpay' || 
-    booking.paymentMethod === 'full_prepaid' || 
-    booking.paymentStatus === 'paid' || 
+  const is100PercentPaidOnline =
+    booking.paymentMethod === 'full_online_razorpay' ||
+    booking.paymentMethod === 'full_prepaid' ||
+    booking.paymentStatus === 'paid' ||
     booking.paymentStatus === 'completed';
 
-  const is15PercentAdvancePaid = 
-    booking.paymentMethod === 'advance_15_razorpay' || 
-    booking.paymentMethod === 'advance_token' || 
+  const is15PercentAdvancePaid =
+    booking.paymentMethod === 'advance_15_razorpay' ||
+    booking.paymentMethod === 'advance_token' ||
     booking.paymentStatus === 'partially_paid' ||
     Boolean(booking.advancePaid && booking.advancePaid > 0);
 
@@ -190,6 +207,15 @@ export const BookingTimelineScreen = ({ route, navigation }: any) => {
 
   const handleBalancePaymentSuccess = async (data: { paymentId: string; orderId: string }) => {
     setShowRazorpayBalanceModal(false);
+    const refId = booking.referenceNumber || booking.id;
+    try {
+      await MobileApiClient.settleBookingPayment({
+        bookingId: refId,
+        paymentId: data.paymentId,
+        orderId: data.orderId,
+        amountPaid: balanceDue
+      });
+    } catch (e) { }
     const updated = {
       ...booking,
       paymentMethod: 'full_online_razorpay' as any,
@@ -200,7 +226,8 @@ export const BookingTimelineScreen = ({ route, navigation }: any) => {
     };
     FleetSyncService.updateBooking(updated);
     setBooking(updated);
-    Alert.alert('Payment Successful', `Remaining balance of ₹${balanceDue} paid online via Razorpay. ₹0 due to chauffeur.`);
+    refreshTrips().catch(() => { });
+    Alert.alert('Payment Successful', `Remaining balance of ₹${balanceDue} paid online & synced with Admin and Driver. ₹0 due to chauffeur.`);
   };
 
   const callDriver = () => {
@@ -259,7 +286,7 @@ export const BookingTimelineScreen = ({ route, navigation }: any) => {
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        
+
         {/* Genuine Telemetry Radar Card */}
         <View style={styles.trackingCard}>
           <View style={styles.radarHeader}>
@@ -304,9 +331,11 @@ export const BookingTimelineScreen = ({ route, navigation }: any) => {
               <View style={styles.adminFallbackNotice}>
                 <Clock size={16} color="#D97706" />
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.adminFallbackTitle}>Central Dispatch Matching</Text>
+                  <Text style={styles.adminFallbackTitle}>
+                    {(booking as any).reassignedNotice ? 'Priority Re-Dispatch Active' : 'Central Dispatch Matching'}
+                  </Text>
                   <Text style={styles.adminFallbackDesc}>
-                    Broadcasting to commercial chauffeurs in {booking.pickupCity}. If auto-match takes time, our Patna dispatch desk confirms manually.
+                    {(booking as any).reassignedNotice || `Broadcasting to commercial chauffeurs in ${booking.pickupCity}. If auto-match takes time, our Patna dispatch desk confirms manually.`}
                   </Text>
                 </View>
               </View>

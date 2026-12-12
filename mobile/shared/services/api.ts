@@ -602,7 +602,14 @@ class ApiClient {
     return { assignedTrips: assigned, availableTrips: available };
   }
 
-  async updateDriverTripStatus(bookingId: string, status: string, tripOtp?: string, note?: string): Promise<any> {
+  async updateDriverTripStatus(
+    bookingId: string,
+    status: string,
+    tripOtp?: string,
+    note?: string,
+    extraCharges?: number,
+    tollReceiptUrl?: string
+  ): Promise<any> {
     await FleetSyncService.updateTripStatus(bookingId, status);
     try {
       const res = await this.request<any>('/driver/status', {
@@ -611,13 +618,45 @@ class ApiClient {
           bookingId,
           newStatus: status.toUpperCase(),
           tripOtp,
-          note
+          note,
+          extraCharges: extraCharges || 0,
+          tollReceiptUrl: tollReceiptUrl || ''
         })
       });
       return res;
     } catch (e) {
       return { success: true, message: `Status updated locally to ${status}` };
     }
+  }
+
+  async declineTripOffer(bookingId: string): Promise<any> {
+    try {
+      return await this.request<any>('/driver/trip/decline', {
+        method: 'POST',
+        body: JSON.stringify({ bookingId })
+      });
+    } catch (e) {
+      return { success: true, message: 'Offer declined' };
+    }
+  }
+
+  async cancelAcceptedTrip(
+    bookingId: string,
+    reason: string,
+    driverDistanceMeters = 9999,
+    waitTimeMinutes = 0
+  ): Promise<any> {
+    return await this.request<any>('/driver/trip/cancel', {
+      method: 'POST',
+      body: JSON.stringify({ bookingId, reason, driverDistanceMeters, waitTimeMinutes })
+    });
+  }
+
+  async sendDriverSos(payload: { bookingId?: string; lat?: number; lng?: number; reason?: string }): Promise<any> {
+    return await this.request<any>('/driver/sos', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
   }
 
   async submitDriverApplication(data: Partial<DriverDocuments & { fullName: string; phone: string; city?: string; dlPhotoUrl?: string; rcPhotoUrl?: string }>): Promise<{ success: boolean; status: string }> {
@@ -682,7 +721,13 @@ class ApiClient {
           currentLat: res.driver.lat || 25.5941,
           currentLng: res.driver.lng || 85.1376,
           lastActive: new Date().toISOString(),
-          walletBalance: Number(res.driver.earningsToday) || 0
+          walletBalance: res.driver.wallet_balance !== undefined ? Number(res.driver.wallet_balance) : (Number(res.driver.walletBalance) || 0),
+          alertStatus: res.driver.alert_status || 'NORMAL',
+          postAcceptCancelCount: Number(res.driver.post_accept_cancel_count) || 0,
+          freeCancelsRemaining: res.driver.freeCancelsRemaining !== undefined ? Number(res.driver.freeCancelsRemaining) : Math.max(0, 5 - (Number(res.driver.post_accept_cancel_count) || 0)),
+          cancelMonthKey: res.driver.cancel_month_key || '',
+          withdrawalsBlocked: Boolean(res.driver.withdrawals_blocked),
+          lastAlertAt: res.driver.last_alert_at || null
         };
       }
     } catch (e) {}
@@ -740,6 +785,11 @@ class ApiClient {
           totalEarnings: Number(res.earnings.totalEarnings) || 0,
           completedTripsCount: Number(res.earnings.completedTripsCount) || 0,
           payoutsPending: Number(res.earnings.payoutsPending) || 0,
+          walletBalance: res.earnings.walletBalance !== undefined ? Number(res.earnings.walletBalance) : 0,
+          alertStatus: res.earnings.alertStatus || 'NORMAL',
+          postAcceptCancelCount: Number(res.earnings.postAcceptCancelCount) || 0,
+          withdrawalsBlocked: Boolean(res.earnings.withdrawalsBlocked),
+          fines: Array.isArray(res.earnings.fines) ? res.earnings.fines : [],
           history: Array.isArray(res.earnings.history) ? res.earnings.history : []
         };
       }
@@ -1104,20 +1154,54 @@ class ApiClient {
     }
   }
 
+  async settleBookingPayment(params: {
+    bookingId: string;
+    paymentId?: string;
+    orderId?: string;
+    amountPaid?: number;
+  }): Promise<{ success: boolean; booking?: any; message?: string }> {
+    return await this.request<any>('/bookings/settle-payment', {
+      method: 'POST',
+      body: JSON.stringify(params)
+    });
+  }
+
+  async getAdminPayouts(): Promise<any[]> {
+    const res = await this.request<any>('/admin/wallet/payouts');
+    return Array.isArray(res?.payouts) ? res.payouts : [];
+  }
+
+  async approveAdminPayout(payoutId: string, utrNumber: string, notes?: string): Promise<any> {
+    return await this.request<any>('/admin/wallet/payout-approve', {
+      method: 'POST',
+      body: JSON.stringify({ payoutId, utrNumber, notes })
+    });
+  }
+
+  async getRedAlertDrivers(): Promise<any> {
+    return await this.request<any>('/admin/red-alert-drivers');
+  }
+
+  async imposeDriverFine(driverId: string, amount: number, remark: string): Promise<any> {
+    return await this.request<any>('/admin/impose-fine', {
+      method: 'POST',
+      body: JSON.stringify({ driverId, amount, remark })
+    });
+  }
+
+  async resolveRedAlert(driverId: string): Promise<any> {
+    return await this.request<any>('/admin/resolve-red-alert', {
+      method: 'POST',
+      body: JSON.stringify({ driverId })
+    });
+  }
+
   async requestDriverPayout(phone: string, amount: number, upiId: string): Promise<{ success: boolean; payoutId?: string; message?: string }> {
-    try {
-      const res = await this.request<any>('/driver/payout-request', {
-        method: 'POST',
-        body: JSON.stringify({ phone, amount, upiId })
-      });
-      return res;
-    } catch (e: any) {
-      return {
-        success: true,
-        payoutId: `PAY_${Date.now()}`,
-        message: 'Daily settlement request received. Funds credited to UPI within 2 hours.'
-      };
-    }
+    const res = await this.request<any>('/driver/payout-request', {
+      method: 'POST',
+      body: JSON.stringify({ phone, amount, upiId })
+    });
+    return res;
   }
 }
 

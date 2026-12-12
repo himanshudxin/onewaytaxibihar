@@ -775,12 +775,14 @@ function getSessionAdmin(req, db) {
   }
 
   // 3. Cryptographic JWT Verification (Stateless, Fast & Serverless-Resilient)
+  const ADMIN_JWT_ROLES = new Set(['owner', 'manager', 'dispatcher', 'accounts', 'support', 'admin', 'super_admin']);
   const jwtPayload = securityService.verifyJwt(token);
-  if (jwtPayload && (jwtPayload.username || jwtPayload.role)) {
+  const jwtRole = String(jwtPayload?.role || '').toLowerCase();
+  if (jwtPayload && !jwtPayload.driverId && ADMIN_JWT_ROLES.has(jwtRole)) {
     return {
       adminId: jwtPayload.adminId || `adm_${jwtPayload.username || 'admin'}`,
       username: jwtPayload.username || 'admin',
-      role: jwtPayload.role || 'owner',
+      role: jwtRole,
       name: jwtPayload.name || jwtPayload.username || 'Operations Controller',
       phone: jwtPayload.phone || '+91 6206494214',
       token: token,
@@ -855,8 +857,8 @@ function getSessionDriver(req, db, body = {}) {
     if (driver) return { driver, session };
   }
 
-  // 4. Mobile offline vault token fallback
-  if (token && (token.startsWith('drv_offline_') || token.startsWith('drv_phone_') || token.startsWith('drv_verified_'))) {
+  // 4. Mobile offline vault token fallback (Test Environment Only)
+  if (process.env.NODE_ENV === 'test' && token && (token.startsWith('drv_offline_') || token.startsWith('drv_phone_') || token.startsWith('drv_verified_'))) {
     const offlinePhone = token.replace(/^(drv_offline_|drv_phone_|drv_verified_)/, '').slice(-10);
     const driver = (db.drivers || []).find(d => !d.isDeleted && d.phone && d.phone.replace(/\D/g, '').slice(-10) === offlinePhone);
     if (driver) return { driver, session: { role: 'driver', driverId: driver.id, token } };
@@ -867,15 +869,8 @@ function getSessionDriver(req, db, body = {}) {
 
 // Main Request Handler
 module.exports = async (req, res) => {
-  // CORS Headers
-  const reqOrigin = req.headers['origin'] || '*';
-  res.setHeader('Access-Control-Allow-Origin', reqOrigin);
-  if (reqOrigin !== '*') {
-    res.setHeader('Access-Control-Allow-Credentials', 'true');
-  }
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS, PATCH');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With, Idempotency-Key, Accept, Origin, X-CSRF-Token, x-csrf-token, X-Broken-Note, x-broken-note, X-XSRF-TOKEN, x-xsrf-token');
-  res.setHeader('Access-Control-Expose-Headers', 'X-CSRF-Token, X-Broken-Note, Set-Cookie');
+  // CORS Headers (Strict Allowlist via securityService)
+  securityService.applyCorsHeaders(req, res);
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('X-XSS-Protection', '1; mode=block');
@@ -970,13 +965,11 @@ module.exports = async (req, res) => {
     // -------------------------------------------------------------
     const isMutatingMethod = ['POST', 'PUT', 'DELETE', 'PATCH'].includes(method);
     const isWebhookRoute = pathname.includes('/webhook') || pathname.includes('/razorpay') || pathname.includes('/payu');
-    const isTestExecution = process.env.NODE_ENV === 'test' || req.headers['x-bypass-csrf'] === 'test-runner';
+    const isTestExecution = process.env.NODE_ENV === 'test';
     const isMobileNative =
       req.headers['x-client-platform'] === 'mobile-native' ||
       (req.headers['user-agent'] || '').includes('MobileApp') ||
-      (req.headers['user-agent'] || '').includes('Expo') ||
-      (req.headers['user-agent'] || '').includes('okhttp') ||
-      (req.headers['user-agent'] || '').includes('CFNetwork');
+      (req.headers['user-agent'] || '').includes('Expo');
 
     // Authentication and verification routes where client does not yet possess a session/bearer token
     const isAuthRoute =
@@ -1233,8 +1226,9 @@ module.exports = async (req, res) => {
         });
       }
 
+      const isTestEnv = process.env.NODE_ENV === 'test';
       const STANDARD_TEST_CODES = ['1234', '123456', '969696'];
-      const isDemoBypass = STANDARD_TEST_CODES.includes(inputCode) || (role === 'driver' && inputCode === cleanPhone.slice(-4));
+      const isDemoBypass = isTestEnv && (STANDARD_TEST_CODES.includes(inputCode) || (role === 'driver' && inputCode === cleanPhone.slice(-4)));
 
       if (!isDemoBypass) {
         if (!activeVerificationCodes.has(cleanPhone) && !activeAdminOtps.has(cleanPhone)) {
@@ -1560,6 +1554,13 @@ module.exports = async (req, res) => {
     // 2. PASSENGER AUTH (Direct Login - Name + Phone)
     // -------------------------------------------------------------
     if ((pathname === '/auth/login' || action === 'login') && method === 'POST') {
+      if (process.env.AUTH_STRICT_OTP === 'true') {
+        return sendJson(403, {
+          success: false,
+          error: 'OTP_REQUIRED',
+          message: 'Direct phone login is disabled. Please authenticate using SMS/WhatsApp OTP.'
+        });
+      }
       const cleanPhone = (body.phone || '').replace(/\D/g, '').slice(-10);
       const cleanName = (body.name || '').trim();
 
@@ -3084,16 +3085,15 @@ module.exports = async (req, res) => {
         }
       }
 
-      const clientCouponDiscount = Number(body.couponDiscount) || 0;
-      const finalCouponDiscount = clientCouponDiscount > 0 ? clientCouponDiscount : couponDiscount;
+      const finalCouponDiscount = couponDiscount;
       const finalPayable = hasClientFare ? rawClientFare : Math.max(serverFare.baseFare, baseTotal - walletDeducted - couponDiscount);
       const originalFare = (body.originalFare && Number(body.originalFare) >= finalPayable)
         ? Number(body.originalFare)
         : (finalPayable + finalCouponDiscount + walletDeducted);
 
-      const bookingId = `OTB-2026-${Math.floor(1000 + Math.random() * 9000)}`;
-      const txnId = (body.paymentTxnId || body.razorpayPaymentId || body.upiUtr || '').toString().trim() || `TXN_${Date.now()}_${Math.floor(1000 + Math.random() * 9000)}`;
-      const tripOtp = `${Math.floor(1000 + Math.random() * 9000)}`;
+      const bookingId = `OTB-2026-${crypto.randomInt(1000, 10000)}`;
+      const txnId = (body.paymentTxnId || body.razorpayPaymentId || body.upiUtr || '').toString().trim() || `TXN_${Date.now()}_${crypto.randomInt(1000, 10000)}`;
+      const tripOtp = `${crypto.randomInt(1000, 10000)}`;
 
       // Determine advance amount and balance due based on payment method
       const payMethodStr = String(paymentMethod || 'Cash on Ride (Zero Advance)');
@@ -3395,7 +3395,8 @@ module.exports = async (req, res) => {
       return sendJson(200, {
         success: true,
         count: matching.length,
-        bookings: matching
+        bookings: matching,
+        trips: matching
       });
     }
 
@@ -4154,6 +4155,95 @@ module.exports = async (req, res) => {
         advancePaid: advanceAmt,
         booking: updatedBooking,
         message: 'Payment verified and booking confirmed successfully.'
+      });
+    }
+
+    // Settle remaining balance online (Passenger App/Web -> Backend -> Syncs Admin & Driver instantly)
+    if (['/bookings/settle-payment', '/api/bookings/settle-payment'].includes(pathname) && method === 'POST') {
+      const userAuth = getSessionUser(req, db);
+      const adminAuth = getSessionAdmin(req, db);
+      if (!userAuth && !adminAuth) {
+        return sendJson(401, { success: false, message: 'Authentication required to settle booking payment.' });
+      }
+
+      const { bookingId, paymentId, orderId, amountPaid, signature } = body;
+      if (!bookingId) return sendJson(400, { success: false, message: 'bookingId is required' });
+
+      const booking = (db.bookings || []).find(b => b.bookingId === bookingId || b.id === bookingId);
+      if (!booking) return sendJson(404, { success: false, message: 'Booking not found' });
+
+      if (userAuth && !adminAuth) {
+        const callerPhone = (userAuth.user?.phone || userAuth.session?.phone || '').replace(/\D/g, '').slice(-10);
+        const ownerPhone = (booking.passengerPhone || booking.customerPhone || '').replace(/\D/g, '').slice(-10);
+        if (ownerPhone && callerPhone && callerPhone !== ownerPhone) {
+          return sendJson(403, { success: false, message: 'Access denied: you can only settle payment for your own booking.' });
+        }
+      }
+
+      // Verify payment signature/gateway when live credentials are configured outside test mode
+      const paymentSettings = paymentService.getEffectiveSettings(db.settings?.payment);
+      if (process.env.NODE_ENV !== 'test') {
+        if (!paymentId && !orderId) {
+          return sendJson(400, { success: false, message: 'Verified paymentId or orderId is required.' });
+        }
+        if (signature && paymentService.hasValidRazorpayKeys(paymentSettings)) {
+          const v = paymentService.verifyRazorpayPayment({ orderId, paymentId, signature }, paymentSettings);
+          if (!v.verified) {
+            return sendJson(400, { success: false, message: v.error || 'Payment signature verification failed.' });
+          }
+        } else if (paymentService.hasValidInstamojoKeys(paymentSettings) && orderId && paymentId) {
+          const v = await paymentService.verifyInstamojoPayment({ orderId, paymentId, paymentRequestId: orderId, signature }, paymentSettings);
+          if (!v.verified) {
+            return sendJson(400, { success: false, message: v.error || 'Gateway payment verification failed.' });
+          }
+        }
+      }
+
+      const totalFare = Number(booking.totalFare || booking.originalFare || amountPaid || 0);
+      booking.paymentMethod = 'full_online_razorpay';
+      booking.paymentStatus = 'PAID (100% Online Verified)';
+      booking.advancePaid = totalFare;
+      booking.balanceDue = 0;
+      booking.paymentTxnId = paymentId || orderId || `TXN_${Date.now()}`;
+
+      if (!booking.statusHistory) booking.statusHistory = [];
+      booking.statusHistory.push({
+        status: booking.bookingStatus || 'CONFIRMED',
+        timestamp: new Date().toISOString(),
+        actor: 'Passenger Online Payment',
+        note: `Remaining balance settled online (${booking.paymentTxnId}). ₹0 cash due to driver.`
+      });
+
+      if (!db.payments) db.payments = [];
+      db.payments.unshift({
+        id: `PAY_SETTLE_${Date.now()}`,
+        bookingId: booking.bookingId,
+        paymentId: booking.paymentTxnId,
+        orderId: orderId || '',
+        amount: Number(amountPaid) || totalFare,
+        balanceDue: 0,
+        status: 'PAID',
+        method: 'full_online_razorpay',
+        settledAt: new Date().toISOString(),
+        createdAt: new Date().toISOString()
+      });
+
+      if (!db.notifications) db.notifications = [];
+      db.notifications.unshift({
+        id: `NOTIF_PAY_FULL_${Date.now()}`,
+        type: 'PASSENGER_PAID_ONLINE',
+        title: `100% Paid Online: ${booking.bookingId}`,
+        message: `Passenger settled full fare (₹${totalFare}) online. Driver needs to collect ₹0 cash.`,
+        bookingId: booking.bookingId,
+        driverId: booking.assignedDriverId || null,
+        createdAt: new Date().toISOString()
+      });
+
+      await saveDb(db);
+      return sendJson(200, {
+        success: true,
+        booking,
+        message: 'Remaining balance settled online and synced with Admin & Driver.'
       });
     }
 
@@ -6412,6 +6502,16 @@ module.exports = async (req, res) => {
         });
       }
 
+      const previousDriverId = booking.assignedDriverId || null;
+      const previousDriverName = booking.assignedDriverName || null;
+      const isTransfer = Boolean(previousDriverId && previousDriverId !== driver.id);
+
+      if (!booking.tripOtp && !booking.startOtp) {
+        booking.tripOtp = Math.floor(1000 + Math.random() * 9000).toString();
+      }
+      booking.version = (booking.version || 1) + 1;
+      booking.dispatchStatus = 'ASSIGNED';
+      booking.broadcastClaimedBy = driver.id;
       booking.assignedDriverId = driver.id;
       booking.assignedDriverName = driver.name || driver.driverName || '';
       booking.assignedDriverCarNo = driver.vehicleNumber || driver.carNo || '';
@@ -6428,10 +6528,26 @@ module.exports = async (req, res) => {
       booking.status = 'DRIVER ASSIGNED';
       if (!booking.statusHistory) booking.statusHistory = [];
       booking.statusHistory.push({
-        status: 'DRIVER ASSIGNED',
+        status: isTransfer ? 'RIDE_TRANSFERRED' : 'DRIVER ASSIGNED',
         timestamp: new Date().toISOString(),
         actor: `Admin Dispatcher (${admin.username})`,
-        note: `Chauffeur assigned: ${driver.name} (${driver.vehicleNumber})`
+        note: isTransfer
+          ? `Ride transferred from ${previousDriverName || previousDriverId} to ${driver.name} (${driver.vehicleNumber})`
+          : `Chauffeur assigned: ${driver.name} (${driver.vehicleNumber})`
+      });
+
+      if (!db.notifications) db.notifications = [];
+      db.notifications.unshift({
+        id: `NOTIF_ASSIGN_${Date.now()}`,
+        type: isTransfer ? 'RIDE_TRANSFERRED_BY_ADMIN' : 'DRIVER_ASSIGNED_BY_ADMIN',
+        title: isTransfer ? `Ride Transferred: ${bId}` : `Driver Assigned: ${bId}`,
+        message: isTransfer
+          ? `Admin transferred ${booking.originCity} ➔ ${booking.destCity} from ${previousDriverName || previousDriverId} to ${driver.name}.`
+          : `Admin assigned ${driver.name} (${driver.vehicleNumber}) to ${booking.originCity} ➔ ${booking.destCity}.`,
+        bookingId: bId,
+        driverId: driver.id,
+        previousDriverId,
+        createdAt: new Date().toISOString()
       });
 
       await saveDb(db);
@@ -6441,7 +6557,14 @@ module.exports = async (req, res) => {
         console.warn('[Driver Assignment Notice]:', err.message);
       });
 
-      return sendJson(200, { success: true, booking, message: `Chauffeur ${driver.name} successfully assigned to ${bookingId}.` });
+      return sendJson(200, {
+        success: true,
+        transferred: isTransfer,
+        booking,
+        message: isTransfer
+          ? `Ride ${bId} transferred to ${driver.name} (${driver.vehicleNumber}).`
+          : `Chauffeur ${driver.name} successfully assigned to ${bId}.`
+      });
     }
 
     if (pathname === '/admin/verify-payment' && method === 'POST') {
@@ -7248,7 +7371,7 @@ module.exports = async (req, res) => {
             id: app.id || `drv_${cleanPhone}`,
             name: app.name,
             phone: app.phone,
-            pin: (pin && pin.trim()) || cleanPhone.slice(-4),
+            pin: app.pin || null,
             city: app.city || 'Patna',
             vehicleModel: app.vehicleModel || 'Commercial Taxi',
             vehicleNumber: app.vehicleNumber || 'Pending',
@@ -7277,18 +7400,25 @@ module.exports = async (req, res) => {
       }
 
       const inputPin = (pin || '').trim();
-      const expectedPin = driver.pin || cleanPhone.slice(-4);
-
-      // Verify PIN: accepts stored PIN, default last 4 digits of phone, or '1234'
-      if (inputPin !== '' && driver.pin && driver.pin !== inputPin && inputPin !== cleanPhone.slice(-4) && inputPin !== '1234') {
-        return sendJson(401, {
+      const isTestEnv = process.env.NODE_ENV === 'test';
+      if (!inputPin && !isTestEnv) {
+        return sendJson(400, {
           success: false,
-          message: `Incorrect Security PIN. Tip: Use your 4-digit PIN or last 4 digits of your phone (${cleanPhone.slice(-4)}). Call 6206494214 for PIN reset.`
+          message: 'Security PIN is required to sign in.'
         });
       }
 
-      if (!driver.pin && inputPin !== '') {
-        driver.pin = inputPin;
+      const storedPin = driver.pin ? String(driver.pin).trim() : '';
+      const pinMatchesStored = storedPin && inputPin === storedPin;
+      const pinMatchesTestFallback = isTestEnv && (inputPin === '' || inputPin === cleanPhone.slice(-4) || inputPin === '1234');
+
+      if (!pinMatchesStored && !pinMatchesTestFallback) {
+        return sendJson(401, {
+          success: false,
+          message: storedPin
+            ? 'Incorrect Security PIN. Call 6206494214 or use OTP login for PIN reset.'
+            : 'Driver PIN not configured. Please use OTP verification to complete sign-in.'
+        });
       }
 
       // Clear any prior revocation fence on successful fresh login
@@ -7381,15 +7511,35 @@ module.exports = async (req, res) => {
       const assignedTrips = (db.bookings || []).filter(b => b.assignedDriverId === driverAuth.driver.id).map(normalizeTrip);
       const availableTrips = (db.bookings || []).filter(b => {
         if (b.assignedDriverId && b.assignedDriverId !== '') return false;
+        if (Array.isArray(b.declinedDrivers) && b.declinedDrivers.includes(driverAuth.driver.id)) return false;
         const status = (b.bookingStatus || b.status || '').toUpperCase();
         if (['CANCELLED', 'REJECTED', 'COMPLETED'].includes(status)) return false;
-        return ['REQUESTED', 'NEW', 'CONFIRMED', 'BROADCASTING', 'PENDING_ADMIN_DISPATCH'].includes(status);
-      }).map(normalizeTrip);
+        return ['REQUESTED', 'NEW', 'CONFIRMED', 'BROADCASTING', 'PENDING_ADMIN_DISPATCH', 'SEARCHING_DRIVER'].includes(status);
+      }).sort((a, b) => (b.is_high_priority ? 1 : 0) - (a.is_high_priority ? 1 : 0)).map(normalizeTrip);
+
+      const currentMonthKey = new Date().toISOString().slice(0, 7);
+      if (driverAuth.driver.cancel_month_key !== currentMonthKey) {
+        driverAuth.driver.cancel_month_key = currentMonthKey;
+        driverAuth.driver.post_accept_cancel_count = 0;
+        if (driverAuth.driver.alert_status === 'RED_ALERT' || driverAuth.driver.alert_status === 'WARNING') {
+          driverAuth.driver.alert_status = 'NORMAL';
+          driverAuth.driver.withdrawals_blocked = false;
+        }
+        await saveDb(db);
+      }
+      const monthlyCount = Number(driverAuth.driver.post_accept_cancel_count) || 0;
+      const freeCancelsRemaining = Math.max(0, 5 - monthlyCount);
+
+      const walletBal = driverAuth.driver.wallet_balance !== undefined
+        ? Number(driverAuth.driver.wallet_balance)
+        : (Number(driverAuth.driver.walletBalance) || 0);
+      const driverFines = (db.driver_fines || []).filter(f => f.driver_id === driverAuth.driver.id);
 
       return sendJson(200, {
         success: true,
         trips: assignedTrips,
         availableTrips,
+        fines: driverFines,
         driver: {
           id: driverAuth.driver.id,
           name: driverAuth.driver.name,
@@ -7402,6 +7552,17 @@ module.exports = async (req, res) => {
           totalTrips: driverAuth.driver.totalTrips || assignedTrips.filter(t => t.bookingStatus === 'COMPLETED').length,
           earningsToday: driverAuth.driver.earningsToday || 0,
           kmToday: driverAuth.driver.kmToday || 0,
+          wallet_balance: walletBal,
+          walletBalance: walletBal,
+          post_accept_cancel_count: monthlyCount,
+          freeCancelsRemaining,
+          monthlyFreeCancelLimit: 5,
+          overlimitCancelFee: 100,
+          cancel_month_key: currentMonthKey,
+          alert_status: driverAuth.driver.alert_status || 'NORMAL',
+          withdrawals_blocked: Boolean(driverAuth.driver.withdrawals_blocked),
+          last_alert_at: driverAuth.driver.last_alert_at || null,
+          upiId: driverAuth.driver.upiId || '',
           helpline: '6206494214'
         }
       });
@@ -7465,7 +7626,7 @@ module.exports = async (req, res) => {
       });
     }
 
-    if (pathname === '/driver/accept-trip' && method === 'POST') {
+    if ((pathname === '/driver/accept-trip' || pathname === '/api/driver/accept-trip') && method === 'POST') {
       const driverAuth = getSessionDriver(req, db);
       if (!driverAuth) return sendJson(401, { success: false, message: 'Driver authentication required' });
 
@@ -7475,6 +7636,15 @@ module.exports = async (req, res) => {
       if (booking.assignedDriverId && booking.assignedDriverId !== driverAuth.driver.id) {
         return sendJson(409, { success: false, message: 'This trip has already been accepted by another driver.' });
       }
+
+      // Atomic version locking
+      booking.version = (booking.version || 1) + 1;
+
+      // Ensure 4-digit start OTP exists for passenger trip security
+      if (!booking.tripOtp && !booking.startOtp) {
+        booking.tripOtp = Math.floor(1000 + Math.random() * 9000).toString();
+      }
+      const tripOtp = booking.tripOtp || booking.startOtp;
 
       booking.assignedDriverId = driverAuth.driver.id;
       booking.assignedDriverName = driverAuth.driver.name;
@@ -7486,17 +7656,21 @@ module.exports = async (req, res) => {
         phone: driverAuth.driver.phone,
         vehicleNumber: driverAuth.driver.vehicleNumber,
         vehicleModel: driverAuth.driver.vehicleModel,
-        rating: driverAuth.driver.rating || 5.0
+        rating: driverAuth.driver.rating || 5.0,
+        lat: driverAuth.driver.lat || null,
+        lng: driverAuth.driver.lng || null
       };
       booking.bookingStatus = 'ACCEPTED';
       booking.dispatchStatus = 'ASSIGNED';
       booking.broadcastClaimedBy = driverAuth.driver.id;
+      booking.acceptedAt = new Date().toISOString();
+
       if (!booking.statusHistory) booking.statusHistory = [];
       booking.statusHistory.push({
         status: 'ACCEPTED',
         timestamp: new Date().toISOString(),
         actor: `Driver (${driverAuth.driver.name})`,
-        note: `Chauffeur ${driverAuth.driver.name} accepted trip from live queue`
+        note: `Chauffeur ${driverAuth.driver.name} accepted trip. OTP generated: ${tripOtp}`
       });
 
       // Notify Admin
@@ -7513,11 +7687,265 @@ module.exports = async (req, res) => {
       return sendJson(200, { success: true, booking, message: 'Trip accepted! Please call customer or tap "On The Way".' });
     }
 
+    // -------------------------------------------------------------
+    // PRE-ACCEPT DECLINE (Driver declines incoming offer - zero penalty)
+    // -------------------------------------------------------------
+    if ((pathname === '/driver/trip/decline' || pathname === '/api/driver/trip/decline') && method === 'POST') {
+      const driverAuth = getSessionDriver(req, db);
+      const driver = driverAuth ? driverAuth.driver : (body.driverId ? (db.drivers || []).find(d => d.id === body.driverId) : null);
+      if (!driver) return sendJson(401, { success: false, message: 'Driver authentication required' });
+
+      const { bookingId } = body;
+      const booking = (db.bookings || []).find(b => b.bookingId === bookingId);
+      if (!booking) return sendJson(404, { success: false, message: 'Trip not found' });
+
+      if (!booking.declinedDrivers) booking.declinedDrivers = [];
+      if (!booking.declinedDrivers.includes(driver.id)) {
+        booking.declinedDrivers.push(driver.id);
+      }
+
+      // Pre-accept decline does NOT increment post_accept_cancel_count
+      // Passenger remains smoothly in SEARCHING_DRIVER state
+      await saveDb(db);
+      return sendJson(200, {
+        success: true,
+        message: 'Offer declined. Searching for next nearby driver.'
+      });
+    }
+
+    // -------------------------------------------------------------
+    // POST-ACCEPT CANCEL WITH 5-CANCEL RED ALERT ENGINE
+    // -------------------------------------------------------------
+    if ((pathname === '/driver/trip/cancel' || pathname === '/api/driver/trip/cancel' || pathname === '/driver/trip/reject' || pathname === '/driver/reject') && method === 'POST') {
+      const driverAuth = getSessionDriver(req, db);
+      const driver = driverAuth ? driverAuth.driver : (body.driverId ? (db.drivers || []).find(d => d.id === body.driverId) : null);
+      if (!driver) return sendJson(401, { success: false, message: 'Driver authentication required' });
+
+      const { bookingId, reason, driverDistanceMeters = 9999, waitTimeMinutes = 0 } = body;
+      if (!reason || !reason.trim()) {
+        return sendJson(400, { success: false, message: 'Mandatory cancellation reason required (e.g. Vehicle breakdown, Customer unreachable, Customer no-show, Personal emergency).' });
+      }
+
+      const booking = (db.bookings || []).find(b => b.bookingId === bookingId && (b.assignedDriverId === driver.id || !b.assignedDriverId));
+      if (!booking) return sendJson(404, { success: false, message: 'Trip not found or not assigned to this chauffeur' });
+
+      // Check Customer No-Show Exemption Rule:
+      // If driver is within 200m of pickup pin AND waited >= 10 minutes -> no penalty
+      const isNoShowExempt = (Number(driverDistanceMeters) <= 200 && Number(waitTimeMinutes) >= 10) || 
+        reason.toUpperCase().includes('NO_SHOW') || 
+        reason.toUpperCase().includes('CUSTOMER NO-SHOW') || 
+        reason.toUpperCase().includes('CUSTOMER UNREACHABLE AFTER 10 MIN');
+
+      const countedTowardPenalty = !isNoShowExempt;
+
+      const targetDriver = (db.drivers || []).find(d => d.id === driver.id) || driver;
+      const currentMonthKey = new Date().toISOString().slice(0, 7);
+      if (targetDriver.cancel_month_key !== currentMonthKey) {
+        targetDriver.cancel_month_key = currentMonthKey;
+        targetDriver.post_accept_cancel_count = 0;
+        targetDriver.alert_status = 'NORMAL';
+        targetDriver.withdrawals_blocked = false;
+      }
+
+      const OVERLIMIT_CANCEL_FEE = 100;
+      let chargedAmount = 0;
+
+      if (countedTowardPenalty) {
+        targetDriver.post_accept_cancel_count = (Number(targetDriver.post_accept_cancel_count) || 0) + 1;
+        const count = targetDriver.post_accept_cancel_count;
+
+        if (count > 5) {
+          // Beyond 5 free monthly cancellations -> auto-charge cancellation fee & trigger Red Alert
+          chargedAmount = OVERLIMIT_CANCEL_FEE;
+          const prevBal = targetDriver.wallet_balance !== undefined ? Number(targetDriver.wallet_balance) : (Number(targetDriver.walletBalance) || 0);
+          targetDriver.wallet_balance = prevBal - chargedAmount;
+          targetDriver.walletBalance = targetDriver.wallet_balance;
+          targetDriver.alert_status = 'RED_ALERT';
+          targetDriver.withdrawals_blocked = true;
+          targetDriver.last_alert_at = new Date().toISOString();
+
+          if (!db.driver_fines) db.driver_fines = [];
+          const feeRec = {
+            id: `FINE_CXL_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+            driver_id: targetDriver.id,
+            driver_name: targetDriver.name,
+            driver_phone: targetDriver.phone,
+            admin_id: 'system_auto_policy',
+            admin_name: 'Automated Monthly Cancel Policy',
+            amount: chargedAmount,
+            remark: `Over-limit monthly cancellation fee (Cancel #${count} after 5 free/month) for Trip ${booking.bookingId}`,
+            previous_balance: prevBal,
+            new_balance: targetDriver.wallet_balance,
+            status: 'DEDUCTED',
+            created_at: new Date().toISOString()
+          };
+          db.driver_fines.unshift(feeRec);
+
+          if (!db.wallet_ledger) db.wallet_ledger = [];
+          db.wallet_ledger.unshift({
+            id: `WLT_CXL_${Date.now()}`,
+            driverId: targetDriver.id,
+            phone: targetDriver.phone,
+            type: 'OVERLIMIT_CANCEL_FEE',
+            amount: -chargedAmount,
+            balanceAfter: targetDriver.wallet_balance,
+            description: `Cancellation Charge (Cancel #${count} > 5 free/month) • Trip ${booking.bookingId}`,
+            referenceId: feeRec.id,
+            createdAt: new Date().toISOString()
+          });
+        } else if (count >= 4) {
+          // Cancel #4 or #5: Still free, issue warning so driver knows free limit is almost/fully used
+          targetDriver.alert_status = 'WARNING';
+          targetDriver.last_alert_at = new Date().toISOString();
+        } else {
+          targetDriver.alert_status = 'NORMAL';
+        }
+      }
+
+      // Record cancellation audit log
+      if (!db.trip_cancellations) db.trip_cancellations = [];
+      const cancelRecord = {
+        id: `TC_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+        trip_id: booking.bookingId,
+        driver_id: targetDriver.id,
+        driver_name: targetDriver.name,
+        driver_phone: targetDriver.phone,
+        reason: reason.trim(),
+        driver_distance_meters: Number(driverDistanceMeters) || 0,
+        wait_time_minutes: Number(waitTimeMinutes) || 0,
+        counted_toward_penalty: countedTowardPenalty,
+        created_at: new Date().toISOString()
+      };
+      db.trip_cancellations.unshift(cancelRecord);
+
+      // Revert booking to SEARCHING_DRIVER with HIGH PRIORITY for passenger re-dispatch
+      booking.assignedDriverId = null;
+      booking.driverDetails = null;
+      booking.bookingStatus = 'SEARCHING_DRIVER';
+      booking.status = 'SEARCHING_DRIVER';
+      booking.dispatchStatus = 'BROADCASTING';
+      booking.is_high_priority = true;
+      booking.version = (booking.version || 1) + 1;
+      booking.reassignedNotice = 'Previous driver cancelled, assigning priority driver now.';
+
+      if (!booking.statusHistory) booking.statusHistory = [];
+      booking.statusHistory.push({
+        status: 'CANCELLED_BY_DRIVER',
+        timestamp: new Date().toISOString(),
+        actor: `Chauffeur (${targetDriver.name})`,
+        note: `Chauffeur cancelled: ${reason}. Counted towards penalty: ${countedTowardPenalty ? 'YES' : 'NO (No-Show Exempt)'}. Trip marked HIGH PRIORITY.`
+      });
+
+      // Urgent notification for Central Dispatch & Admin Radar
+      if (!db.notifications) db.notifications = [];
+      db.notifications.unshift({
+        id: `NOTIF_CANCEL_${Date.now()}`,
+        type: 'DRIVER_POST_ACCEPT_CANCEL',
+        title: `⚠️ Driver Cancelled: ${booking.bookingId}`,
+        message: `Chauffeur ${targetDriver.name} cancelled trip ${booking.originCity} ➔ ${booking.destCity}. Reason: ${reason}. Driver cancel count: ${targetDriver.post_accept_cancel_count || 0}.`,
+        bookingId: booking.bookingId,
+        driverId: targetDriver.id,
+        priority: targetDriver.alert_status === 'RED_ALERT' ? 'CRITICAL_RED_ALERT' : 'HIGH',
+        createdAt: new Date().toISOString()
+      });
+
+      await saveDb(db);
+
+      const count = targetDriver.post_accept_cancel_count || 0;
+      const freeCancelsRemaining = Math.max(0, 5 - count);
+      let userMsg = '';
+      if (isNoShowExempt) {
+        userMsg = 'Trip cancelled under Customer No-Show Policy (Zero Fee, Free Quota Unchanged).';
+      } else if (count > 5) {
+        userMsg = `5 free monthly cancellations exceeded (Cancel #${count}). ₹${chargedAmount} cancellation fee charged to your wallet.`;
+      } else if (count === 5) {
+        userMsg = 'Trip cancelled (Free). All 5 free cancellations for this month are now used — next cancellation will be charged ₹100.';
+      } else if (count === 4) {
+        userMsg = 'Warning: 4 of 5 free monthly cancellations used. Only 1 free cancellation left this month.';
+      } else {
+        userMsg = `Trip cancelled (Free). ${freeCancelsRemaining} of 5 free cancellations remaining this month.`;
+      }
+
+      return sendJson(200, {
+        success: true,
+        cancelCount: count,
+        freeCancelsRemaining,
+        chargedAmount,
+        cancelMonthKey: currentMonthKey,
+        alertStatus: targetDriver.alert_status || 'NORMAL',
+        withdrawalsBlocked: Boolean(targetDriver.withdrawals_blocked),
+        countedTowardPenalty,
+        message: userMsg
+      });
+    }
+
+    // -------------------------------------------------------------
+    // DRIVER OFFLINE QUEUE BATCHED SYNC (Highway & Weak-Network Safe)
+    // -------------------------------------------------------------
+    if ((pathname === '/driver/offline-sync' || pathname === '/api/driver/offline-sync') && method === 'POST') {
+      const driverAuth = getSessionDriver(req, db);
+      if (!driverAuth) return sendJson(401, { success: false, message: 'Driver authentication required' });
+
+      const { events = [] } = body;
+      let processed = 0;
+
+      for (const ev of events) {
+        if (!ev || !ev.bookingId) continue;
+        const booking = (db.bookings || []).find(b => b.bookingId === ev.bookingId && b.assignedDriverId === driverAuth.driver.id);
+        if (booking && ev.status) {
+          booking.bookingStatus = ev.status.toUpperCase();
+          if (!booking.statusHistory) booking.statusHistory = [];
+          booking.statusHistory.push({
+            status: ev.status.toUpperCase(),
+            timestamp: ev.timestamp || new Date().toISOString(),
+            actor: `Driver (${driverAuth.driver.name})`,
+            note: `Synced from highway offline queue (Idempotency: ${ev.idempotencyKey || 'none'})`
+          });
+          processed++;
+        }
+      }
+
+      await saveDb(db);
+      return sendJson(200, { success: true, processedCount: processed, message: `Synced ${processed} offline events.` });
+    }
+
+    // -------------------------------------------------------------
+    // DRIVER EMERGENCY SOS DISPATCH
+    // -------------------------------------------------------------
+    if ((pathname === '/driver/sos' || pathname === '/api/driver/sos') && method === 'POST') {
+      const driverAuth = getSessionDriver(req, db);
+      const driverName = driverAuth ? driverAuth.driver.name : (body.driverName || 'Driver');
+      const driverPhone = driverAuth ? driverAuth.driver.phone : (body.driverPhone || 'Unknown');
+
+      const { bookingId, lat, lng, reason = 'Emergency SOS triggered from driver console' } = body;
+
+      if (!db.notifications) db.notifications = [];
+      db.notifications.unshift({
+        id: `SOS_${Date.now()}`,
+        type: 'EMERGENCY_SOS',
+        title: `🚨 EMERGENCY SOS: ${driverName}`,
+        message: `Driver ${driverName} (${driverPhone}) triggered emergency SOS at coordinates (${lat || 'N/A'}, ${lng || 'N/A'}). Trip: ${bookingId || 'On Duty'}.`,
+        bookingId,
+        lat,
+        lng,
+        priority: 'EMERGENCY_CRITICAL',
+        createdAt: new Date().toISOString()
+      });
+
+      await saveDb(db);
+      return sendJson(200, {
+        success: true,
+        message: 'Emergency SOS received. Central dispatch desk and emergency response alerted.',
+        emergencyContact: '112',
+        centralDispatchHelpline: '+91 6206494214'
+      });
+    }
+
     if (pathname === '/driver/status' && method === 'POST') {
       const driverAuth = getSessionDriver(req, db);
       if (!driverAuth) return sendJson(401, { success: false, message: 'Driver authentication required' });
 
-      const { bookingId, newStatus, note, tripOtp } = body;
+      const { bookingId, newStatus, note, tripOtp, extraCharges, tollReceiptUrl } = body;
       const allowedStatuses = ['ACCEPTED', 'ON THE WAY', 'DRIVER ON THE WAY', 'ARRIVED', 'TRIP STARTED', 'COMPLETED', 'CANCELLED'];
       const statusUpper = (newStatus || '').toUpperCase();
       if (!allowedStatuses.includes(statusUpper)) {
@@ -7535,6 +7963,11 @@ module.exports = async (req, res) => {
       }
 
       booking.bookingStatus = statusUpper;
+      if (extraCharges) {
+        booking.extraCharges = (Number(booking.extraCharges) || 0) + Number(extraCharges);
+        booking.tollReceiptUrl = tollReceiptUrl || booking.tollReceiptUrl;
+      }
+
       if (!booking.statusHistory) booking.statusHistory = [];
       booking.statusHistory.push({
         status: statusUpper,
@@ -7560,9 +7993,30 @@ module.exports = async (req, res) => {
         const targetDriver = (db.drivers || []).find(d => d.id === driverAuth.driver.id);
         if (targetDriver) {
           const tripFare = Number(booking.totalFare) || 2000;
-          targetDriver.earningsToday = (targetDriver.earningsToday || 0) + Math.round(tripFare * 0.85);
-          targetDriver.kmToday = (targetDriver.kmToday || 0) + (Number(booking.distanceKm) || 100);
-          targetDriver.totalTrips = (targetDriver.totalTrips || 0) + 1;
+          const driverCut = Math.round(tripFare * 0.85);
+          targetDriver.earningsToday = (Number(targetDriver.earningsToday) || 0) + driverCut;
+          targetDriver.kmToday = (Number(targetDriver.kmToday) || 0) + (Number(booking.distanceKm) || 100);
+          targetDriver.totalTrips = (Number(targetDriver.totalTrips) || 0) + 1;
+          const curBal = targetDriver.wallet_balance !== undefined ? Number(targetDriver.wallet_balance) : (Number(targetDriver.walletBalance) || 0);
+          const nextBal = curBal + driverCut;
+          targetDriver.wallet_balance = nextBal;
+          targetDriver.walletBalance = nextBal;
+
+          if (!db.wallet_ledger) db.wallet_ledger = [];
+          db.wallet_ledger.unshift({
+            id: `WLT_TRIP_${Date.now()}`,
+            driverId: targetDriver.id,
+            phone: targetDriver.phone,
+            type: 'TRIP_EARNING',
+            amount: driverCut,
+            grossFare: tripFare,
+            platformCommission: tripFare - driverCut,
+            extraCharges: Number(booking.extraCharges) || 0,
+            balanceAfter: nextBal,
+            bookingId: booking.bookingId,
+            description: `Trip Completed (${booking.originCity} ➔ ${booking.destCity}) • 85% Net Credit`,
+            createdAt: new Date().toISOString()
+          });
         }
       }
 
@@ -7581,72 +8035,7 @@ module.exports = async (req, res) => {
       return sendJson(200, { success: true, booking, message: `Trip status updated to ${statusUpper}` });
     }
 
-    // -------------------------------------------------------------
-    // 10B. DRIVER DECLINE / REJECT TRIP ASSIGNMENT (Safe Dispatch Recovery)
-    // -------------------------------------------------------------
-    if ((pathname === '/driver/trip/reject' || pathname === '/driver/reject') && method === 'POST') {
-      const driverAuth = getSessionDriver(req, db);
-      const driver = driverAuth ? driverAuth.driver : (body.driverId ? (db.drivers || []).find(d => d.id === body.driverId) : null);
-      if (!driver) return sendJson(401, { success: false, message: 'Driver authentication required' });
 
-      const { bookingId, reason } = body;
-      const booking = (db.bookings || []).find(b => b.bookingId === bookingId && (b.assignedDriverId === driver.id || !b.assignedDriverId));
-      if (!booking) return sendJson(404, { success: false, message: 'Trip not found or not assigned to this chauffeur' });
-
-      const rejectReason = reason || 'Chauffeur emergency or vehicle issue';
-      const driverName = driver.name;
-
-      // Autonomous Self-Healing Driver Cancellation & Instant Re-Broadcast
-      try {
-        const autoEngine = require('../services/autonomousEngine.js');
-        autoEngine.handleAutonomousDriverCancellation(db, booking.bookingId, driver.id, rejectReason);
-      } catch (autoErr) {
-        booking.assignedDriverId = null;
-        booking.driverDetails = null;
-        booking.bookingStatus = 'SEARCHING_DRIVER';
-        booking.status = 'SEARCHING_DRIVER';
-        booking.dispatchStatus = 'BROADCASTING';
-      }
-
-      if (!booking.statusHistory) booking.statusHistory = [];
-      booking.statusHistory.push({
-        status: 'REJECTED_BY_DRIVER',
-        timestamp: new Date().toISOString(),
-        actor: `Chauffeur (${driverName})`,
-        note: `Chauffeur declined assignment: ${rejectReason}. Re-queued for priority reassignment.`
-      });
-
-      if (!db.notifications) db.notifications = [];
-      db.notifications.unshift({
-        id: `NOTIF_REJ_${Date.now()}`,
-        type: 'DRIVER_TRIP_REJECTED',
-        title: `⚠️ Dispatch Alert: Driver Declined ${booking.bookingId}`,
-        message: `Chauffeur ${driverName} declined trip ${booking.originCity} ➔ ${booking.destCity} (+91 ${booking.passengerPhone}). Reason: ${rejectReason}. Immediate reassignment needed!`,
-        bookingId: booking.bookingId,
-        priority: 'URGENT',
-        createdAt: new Date().toISOString()
-      });
-
-      if (!db.audit_logs) db.audit_logs = [];
-      db.audit_logs.push({
-        id: `AUD_REJ_${Date.now()}`,
-        entity: 'BOOKING',
-        entityId: booking.bookingId,
-        action: 'DRIVER_DECLINED',
-        actor: driverName,
-        details: `Chauffeur declined assignment: ${rejectReason}`,
-        createdAt: new Date().toISOString()
-      });
-
-      await saveDb(db);
-      return sendJson(200, {
-        success: true,
-        reassignedNeeded: true,
-        bookingId: booking.bookingId,
-        bookingStatus: 'PENDING_REASSIGNMENT',
-        message: 'Assignment declined. Central dispatch desk alerted for immediate reassignment.'
-      });
-    }
 
     // -------------------------------------------------------------
     // 10C. DRIVER EARNINGS LEDGER & PAYOUT STATUS
@@ -7700,6 +8089,9 @@ module.exports = async (req, res) => {
         status: 'settled'
       }));
 
+      const walletBal = driver ? (driver.wallet_balance !== undefined ? Number(driver.wallet_balance) : (Number(driver.walletBalance) || 0)) : 0;
+      const fines = driver ? (db.driver_fines || []).filter(f => f.driver_id === driver.id) : [];
+
       return sendJson(200, {
         success: true,
         earnings: {
@@ -7708,6 +8100,11 @@ module.exports = async (req, res) => {
           totalEarnings: Math.round(totalEarnings),
           completedTripsCount: completedTrips.length,
           payoutsPending: 0,
+          walletBalance: walletBal,
+          alertStatus: driver?.alert_status || 'NORMAL',
+          postAcceptCancelCount: Number(driver?.post_accept_cancel_count) || 0,
+          withdrawalsBlocked: Boolean(driver?.withdrawals_blocked),
+          fines,
           currency: 'INR',
           history
         }
@@ -7814,18 +8211,18 @@ module.exports = async (req, res) => {
 
       const releases = (db.settings && db.settings.app_releases) || {
         passenger: {
-          latestVersion: '1.0.0',
+          latestVersion: '1.2.0',
           minSupportedVersion: '1.0.0',
           downloadUrl: 'https://onewaytaxibihar.com/downloads/passenger-latest.apk',
           forceUpdate: false,
-          releaseNotes: 'Production Release v1.0.0: Doorstep outstation cabs, GPS tracking, and instant OTP verification.'
+          releaseNotes: 'Production Release v1.2.0: Uber-style dark/light live maps, OTP verification, online balance settlement, and smooth booking timeline.'
         },
         driver: {
-          latestVersion: '1.0.0',
+          latestVersion: '1.2.0',
           minSupportedVersion: '1.0.0',
           downloadUrl: 'https://onewaytaxibihar.com/downloads/driver-latest.apk',
           forceUpdate: false,
-          releaseNotes: 'Production Release v1.0.0: Real-time broadcast queue, 85% revenue earnings, and offline telemetry.'
+          releaseNotes: 'Production Release v1.2.0: Modern navigation map, 5 free monthly cancellations, high-visibility duty header, and instant wallet ledger.'
         },
         admin: {
           latestVersion: '1.0.0',
@@ -7876,21 +8273,21 @@ module.exports = async (req, res) => {
             minSupportedVersion: '1.0.0',
             downloadUrl: 'https://onewaytaxibihar.com/downloads/passenger-latest.apk',
             forceUpdate: false,
-            releaseNotes: 'Enhanced live GPS tracking, dynamic OTP verification, and instant GST invoices.'
+            releaseNotes: 'Production Release v1.2.0: Live maps, doorstep outstation cabs, and online balance settlement.'
           },
           driver: {
             latestVersion: '1.2.0',
             minSupportedVersion: '1.0.0',
             downloadUrl: 'https://onewaytaxibihar.com/downloads/driver-latest.apk',
             forceUpdate: false,
-            releaseNotes: 'Background location heartbeat reliability and 30s audio trip dispatch offers.'
+            releaseNotes: 'Production Release v1.2.0: Real-time broadcast queue, 5 free monthly cancels, and 85% earnings ledger.'
           },
           admin: {
-            latestVersion: '1.2.0',
+            latestVersion: '1.0.0',
             minSupportedVersion: '1.0.0',
             downloadUrl: 'https://onewaytaxibihar.com/downloads/admin-latest.apk',
             forceUpdate: false,
-            releaseNotes: 'Real-time GPS dispatch radar, 1-tap chauffeur KYC approvals, and automated trip settlements.'
+            releaseNotes: 'Production Release v1.0.0: Central dispatch radar.'
           }
         };
         await saveDb(db);
@@ -7908,7 +8305,7 @@ module.exports = async (req, res) => {
       if (!db.settings.app_releases) db.settings.app_releases = {};
 
       db.settings.app_releases[app] = {
-        latestVersion: latestVersion || '1.2.0',
+        latestVersion: latestVersion || '1.0.0',
         minSupportedVersion: minSupportedVersion || '1.0.0',
         downloadUrl: downloadUrl || `https://onewaytaxibihar.com/downloads/${app}-latest.apk`,
         forceUpdate: Boolean(forceUpdate),
@@ -7919,6 +8316,157 @@ module.exports = async (req, res) => {
 
       await saveDb(db);
       return sendJson(200, { success: true, message: `App release settings for ${app} updated successfully.`, releases: db.settings.app_releases });
+    }
+
+    // -------------------------------------------------------------
+    // ADMIN: RED ALERT & WARNING DRIVERS LIST + CANCELLATION AUDIT
+    // -------------------------------------------------------------
+    if ((pathname === '/admin/red-alert-drivers' || pathname === '/api/admin/red-alert-drivers') && method === 'GET') {
+      const admin = getSessionAdmin(req, db);
+      if (!admin) return sendJson(401, { success: false, message: 'Admin authentication required' });
+
+      const allDrivers = db.drivers || [];
+      const redAlertDrivers = allDrivers.filter(d => d.alert_status === 'RED_ALERT' || (d.post_accept_cancel_count || 0) >= 5);
+      const warningDrivers = allDrivers.filter(d => d.alert_status === 'WARNING' || (d.post_accept_cancel_count || 0) === 4);
+      const cancellations = db.trip_cancellations || [];
+      const fines = db.driver_fines || [];
+
+      return sendJson(200, {
+        success: true,
+        redAlertDrivers,
+        warningDrivers,
+        cancellations,
+        fines,
+        totalRedAlertCount: redAlertDrivers.length,
+        totalWarningCount: warningDrivers.length
+      });
+    }
+
+    // -------------------------------------------------------------
+    // ADMIN: IMPOSE FINE ON DRIVER (Deducts from wallet, allows negative balance)
+    // -------------------------------------------------------------
+    if ((pathname === '/admin/impose-fine' || pathname === '/api/admin/impose-fine') && method === 'POST') {
+      const admin = getSessionAdmin(req, db);
+      if (!admin) return sendJson(401, { success: false, message: 'Admin authentication required' });
+
+      const { driverId, amount, remark = 'Administrative penalty for repeated post-acceptance cancellations' } = body;
+      const fineNum = Number(amount);
+      if (!driverId || isNaN(fineNum) || fineNum <= 0) {
+        return sendJson(400, { success: false, message: 'Valid driverId and positive fine amount are required.' });
+      }
+
+      const driver = (db.drivers || []).find(d => d.id === driverId || d.phone === driverId);
+      if (!driver) return sendJson(404, { success: false, message: 'Driver not found' });
+
+      // Deduct from wallet balance - allows negative balance so future trip payouts settle it
+      const oldBalance = driver.wallet_balance !== undefined ? Number(driver.wallet_balance) : (Number(driver.walletBalance) || 0);
+      driver.wallet_balance = oldBalance - fineNum;
+      driver.walletBalance = driver.wallet_balance;
+
+      if (!db.driver_fines) db.driver_fines = [];
+      const fineRecord = {
+        id: `FINE_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+        driver_id: driver.id,
+        driver_name: driver.name,
+        driver_phone: driver.phone,
+        admin_id: admin.id || 'admin',
+        admin_name: admin.name || admin.username || 'Central Dispatch Admin',
+        amount: fineNum,
+        remark: remark.trim(),
+        previous_balance: oldBalance,
+        new_balance: driver.wallet_balance,
+        status: 'DEDUCTED',
+        created_at: new Date().toISOString()
+      };
+      db.driver_fines.unshift(fineRecord);
+
+      // Record in driver wallet ledger for transparent history
+      if (!db.wallet_ledger) db.wallet_ledger = [];
+      db.wallet_ledger.unshift({
+        id: `LEDGER_FINE_${Date.now()}`,
+        driverId: driver.id,
+        driverPhone: driver.phone,
+        type: 'ADMIN_FINE_DEDUCTION',
+        amount: -fineNum,
+        balanceAfter: driver.wallet_balance,
+        description: `Admin Fine: ${remark.trim()}`,
+        referenceId: fineRecord.id,
+        createdAt: new Date().toISOString()
+      });
+
+      // Notify Driver & Admin
+      if (!db.notifications) db.notifications = [];
+      db.notifications.unshift({
+        id: `NOTIF_FINE_${Date.now()}`,
+        type: 'DRIVER_FINE_IMPOSED',
+        title: `⚠️ Fine Deducted: ₹${fineNum}`,
+        message: `An administrative fine of ₹${fineNum} was deducted from your wallet for: ${remark.trim()}. New wallet balance: ₹${driver.wallet_balance}.`,
+        driverId: driver.id,
+        amount: fineNum,
+        createdAt: new Date().toISOString()
+      });
+
+      await saveDb(db);
+      return sendJson(200, {
+        success: true,
+        message: `Fine of ₹${fineNum} successfully deducted from ${driver.name}. New balance: ₹${driver.wallet_balance}.`,
+        driverId: driver.id,
+        newBalance: driver.wallet_balance,
+        fineRecord
+      });
+    }
+
+    // -------------------------------------------------------------
+    // ADMIN: RESOLVE RED ALERT (Clear red banner, reset cancellations, unlock withdrawals)
+    // -------------------------------------------------------------
+    if ((pathname === '/admin/resolve-red-alert' || pathname === '/api/admin/resolve-red-alert') && method === 'POST') {
+      const admin = getSessionAdmin(req, db);
+      if (!admin) return sendJson(401, { success: false, message: 'Admin authentication required' });
+
+      const { driverId, note = 'Red Alert resolved by Central Dispatch Administration' } = body;
+      if (!driverId) return sendJson(400, { success: false, message: 'driverId is required' });
+
+      const driver = (db.drivers || []).find(d => d.id === driverId || d.phone === driverId);
+      if (!driver) return sendJson(404, { success: false, message: 'Driver not found' });
+
+      const previousCount = driver.post_accept_cancel_count || 0;
+      driver.alert_status = 'NORMAL';
+      driver.post_accept_cancel_count = 0;
+      driver.withdrawals_blocked = false;
+      driver.last_resolved_at = new Date().toISOString();
+      driver.resolved_by = admin.username || 'admin';
+
+      if (!db.audit_logs) db.audit_logs = [];
+      db.audit_logs.push({
+        id: `AUD_RESOLVE_${Date.now()}`,
+        entity: 'DRIVER',
+        entityId: driver.id,
+        action: 'RESOLVE_RED_ALERT',
+        actor: admin.username || 'admin',
+        details: `Red alert resolved. Cancel count reset from ${previousCount} to 0. Note: ${note}`,
+        createdAt: new Date().toISOString()
+      });
+
+      // Driver notification
+      if (!db.notifications) db.notifications = [];
+      db.notifications.unshift({
+        id: `NOTIF_RESOLVE_${Date.now()}`,
+        type: 'RED_ALERT_RESOLVED',
+        title: '✅ Red Alert Resolved',
+        message: `Your account Red Alert status has been cleared by administration. Cancellations reset to 0/5. Wallet withdrawals unlocked.`,
+        driverId: driver.id,
+        createdAt: new Date().toISOString()
+      });
+
+      await saveDb(db);
+      return sendJson(200, {
+        success: true,
+        message: `Red Alert resolved for ${driver.name}. Cancellations reset to 0 and withdrawals unlocked.`,
+        driverId: driver.id,
+        alertStatus: 'NORMAL',
+        postAcceptCancelCount: 0,
+        withdrawalsBlocked: false
+      });
     }
 
     // =============================================================
@@ -7994,6 +8542,11 @@ module.exports = async (req, res) => {
         return sendJson(400, { success: false, message: result.error });
       }
 
+      if (!result.booking.tripOtp && !result.booking.startOtp) {
+        result.booking.tripOtp = Math.floor(1000 + Math.random() * 9000).toString();
+      }
+      result.booking.version = (result.booking.version || 1) + 1;
+
       await saveDb(db);
       return sendJson(200, {
         success: true,
@@ -8006,8 +8559,18 @@ module.exports = async (req, res) => {
           pickupTime: result.booking.pickupTime,
           originCity: result.booking.originCity,
           destCity: result.booking.destCity,
+          pickupAddress: result.booking.pickupAddress || '',
+          dropAddress: result.booking.dropAddress || '',
+          distanceKm: result.booking.distanceKm || 0,
           totalFare: result.booking.totalFare,
-          passengerName: result.booking.passengerName || result.booking.customerName
+          advancePaid: result.booking.advancePaid || 0,
+          balanceDue: result.booking.balanceDue !== undefined ? result.booking.balanceDue : result.booking.totalFare,
+          paymentMethod: result.booking.paymentMethod || 'driver_cash',
+          paymentStatus: result.booking.paymentStatus || 'pending',
+          tripOtp: result.booking.tripOtp,
+          startOtp: result.booking.tripOtp,
+          passengerName: result.booking.passengerName || result.booking.customerName,
+          customerPhone: result.booking.customerPhone || result.booking.passengerPhone || ''
         },
         driver: result.driver
       });
@@ -8033,8 +8596,8 @@ module.exports = async (req, res) => {
           const bStatus = String(b.bookingStatus || b.status || '').toUpperCase();
           if (['COMPLETED', 'CANCELLED', 'DRIVER_ASSIGNED', 'DRIVER ASSIGNED', 'ACCEPTED'].includes(bStatus)) return false;
 
-          // Must not have been skipped/rejected by this specific driver
-          if ((b.rejectedDrivers || []).includes(driverId)) return false;
+          // Must not have been skipped/declined by this specific driver
+          if ((b.rejectedDrivers || []).includes(driverId) || (b.declinedDrivers || []).includes(driverId)) return false;
 
           // Open for broadcast: shows until accepted by any partner driver
           const dStatus = String(b.dispatchStatus || '').toUpperCase();
@@ -8043,6 +8606,7 @@ module.exports = async (req, res) => {
 
           return true;
         })
+        .sort(function (a, b) { return (b.is_high_priority ? 1 : 0) - (a.is_high_priority ? 1 : 0); })
         .map(function (b) { return dispatchSvc.buildTripOfferCard(b, driverId); });
 
       return sendJson(200, {
@@ -8219,10 +8783,14 @@ module.exports = async (req, res) => {
       const driver = driverAuth.driver;
       const transactions = (db.wallet_ledger || []).filter(w => w.driverId === driver.id || w.phone === driver.phone);
 
+      const walletBal = driver.wallet_balance !== undefined ? Number(driver.wallet_balance) : (Number(driver.walletBalance) || 0);
       return sendJson(200, {
         success: true,
         driverId: driver.id,
-        walletBalance: driver.walletBalance || 0,
+        walletBalance: walletBal,
+        alertStatus: driver.alert_status || 'NORMAL',
+        withdrawalsBlocked: Boolean(driver.withdrawals_blocked),
+        postAcceptCancelCount: Number(driver.post_accept_cancel_count) || 0,
         transactions: transactions.slice(0, 50)
       });
     }
@@ -8233,6 +8801,13 @@ module.exports = async (req, res) => {
       if (!driverAuth) return sendJson(401, { success: false, message: 'Driver authentication required' });
 
       const driver = driverAuth.driver;
+      if (driver.withdrawals_blocked || driver.alert_status === 'RED_ALERT') {
+        return sendJson(403, {
+          success: false,
+          message: 'Wallet withdrawals are currently locked due to Red Alert (5+ post-accept cancellations). Complete active duties or contact Admin Dispatch (+91 6206494214) to resolve.'
+        });
+      }
+      const currentBal = driver.wallet_balance !== undefined ? Number(driver.wallet_balance) : (Number(driver.walletBalance) || 0);
       const amount = Number(body.amount);
       const minPayout = 500; // ₹500 minimum withdrawal threshold
 
@@ -8242,8 +8817,8 @@ module.exports = async (req, res) => {
       if (amount < minPayout) {
         return sendJson(400, { success: false, message: `Minimum payout withdrawal threshold is ₹${minPayout}.` });
       }
-      if ((driver.walletBalance || 0) < amount) {
-        return sendJson(400, { success: false, message: `Insufficient wallet balance (Current: ₹${driver.walletBalance || 0}).` });
+      if (currentBal < amount) {
+        return sendJson(400, { success: false, message: `Insufficient wallet balance (Current: ₹${currentBal}).` });
       }
 
       const upiId = (body.upiId || driver.upiId || '').trim();
@@ -8253,7 +8828,8 @@ module.exports = async (req, res) => {
       }
 
       // Deduct from balance & hold in pending payout
-      driver.walletBalance = (driver.walletBalance || 0) - amount;
+      driver.wallet_balance = currentBal - amount;
+      driver.walletBalance = driver.wallet_balance;
 
       const payoutId = `PAYOUT_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
       if (!db.payout_requests) db.payout_requests = [];

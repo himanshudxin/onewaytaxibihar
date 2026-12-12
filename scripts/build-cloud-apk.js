@@ -32,8 +32,11 @@ try {
   console.log(`  - Android Package: ${targetConfig.expo.android?.package}`);
   console.log(`  - App Type: ${targetConfig.expo.extra.appType}`);
 
-  const token = '7eWhz4D90dcg93GeuBB6vntrs50MwF33rtKFOiKG';
-  const cmd = `cd mobile; $env:EXPO_TOKEN="${token}"; npx --yes eas-cli build -p android --profile preview --non-interactive --no-wait`;
+  const token = process.env.EXPO_TOKEN || '';
+  if (!token) {
+    throw new Error('EXPO_TOKEN environment variable is required for EAS cloud build.');
+  }
+  const cmd = `cd mobile; npx --yes eas-cli build -p android --profile preview --non-interactive --no-wait`;
   console.log(`[EAS Build] Launching EAS cloud build...`);
   execSync(cmd, { shell: 'powershell', stdio: 'inherit' });
 } catch (err) {

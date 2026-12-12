@@ -32,7 +32,9 @@ const ALL_COLLECTIONS = [
   'fares',
   'payout_requests',
   'tourism_packages',
-  'tourism_bookings'
+  'tourism_bookings',
+  'trip_cancellations',
+  'driver_fines'
 ];
 
 function getLocalDbPath() {
@@ -103,7 +105,9 @@ function loadLocalDb() {
       support_tickets: [],
       error_logs: [],
       settings: {},
-      fares: []
+      fares: [],
+      trip_cancellations: [],
+      driver_fines: []
     };
   }
   if (!Array.isArray(memoryDb.fares) || memoryDb.fares.length === 0) {
@@ -521,7 +525,9 @@ async function syncToRemoteCloud(db) {
         syncCollectionToCloud('payout_requests', db.payout_requests),
         syncCollectionToCloud('sessions', db.sessions),
         syncCollectionToCloud('tourism_packages', db.tourism_packages),
-        syncCollectionToCloud('tourism_bookings', db.tourism_bookings)
+        syncCollectionToCloud('tourism_bookings', db.tourism_bookings),
+        syncCollectionToCloud('trip_cancellations', db.trip_cancellations),
+        syncCollectionToCloud('driver_fines', db.driver_fines)
       ];
       if (db.settings) {
         tasks.push(mongoDbInstance.collection('settings').updateOne(

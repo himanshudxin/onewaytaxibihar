@@ -24,35 +24,44 @@ const ThemeContext = createContext<ThemeContextType>({
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const systemScheme = useColorScheme();
   const [themeMode, setThemeModeState] = useState<ThemeMode>('system');
+  const themeModeRef = React.useRef<ThemeMode>('system');
   const [activeScheme, setActiveScheme] = useState<'light' | 'dark'>(() => {
-    return systemScheme === 'light' ? 'light' : 'dark';
+    const initial = Appearance.getColorScheme() || systemScheme;
+    return initial === 'light' ? 'light' : 'dark';
   });
 
   useEffect(() => {
-    // 1. Load user's saved preference from Storage
+    let mounted = true;
+    // 1. Load user's saved preference from Storage once on boot (defaults to phone system setting)
     StorageService.getItem(THEME_STORAGE_KEY).then(saved => {
+      if (!mounted) return;
       if (saved === 'light' || saved === 'dark' || saved === 'system') {
+        themeModeRef.current = saved as ThemeMode;
         setThemeModeState(saved as ThemeMode);
         if (saved === 'light' || saved === 'dark') {
           setActiveScheme(saved);
         } else {
-          const sys = Appearance.getColorScheme();
+          const sys = Appearance.getColorScheme() || systemScheme;
           setActiveScheme(sys === 'light' ? 'light' : 'dark');
         }
       }
     });
 
-    // 2. React to dynamic OS-level appearance change
+    // 2. React immediately to OS-level phone light/dark changes
     const sub = Appearance.addChangeListener(({ colorScheme }) => {
-      if (themeMode === 'system') {
+      if (themeModeRef.current === 'system') {
         setActiveScheme(colorScheme === 'light' ? 'light' : 'dark');
       }
     });
 
-    return () => sub.remove();
-  }, [themeMode]);
+    return () => {
+      mounted = false;
+      sub.remove();
+    };
+  }, []);
 
   useEffect(() => {
+    themeModeRef.current = themeMode;
     if (themeMode === 'system') {
       const current = Appearance.getColorScheme() || systemScheme;
       setActiveScheme(current === 'light' ? 'light' : 'dark');

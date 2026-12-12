@@ -739,6 +739,16 @@
           </div>
         </div>
       </div>
+      <div style="max-width:440px; margin:16px auto 0; padding:12px 16px; background:rgba(16, 185, 129, 0.08); border:1px solid rgba(16, 185, 129, 0.28); border-radius:14px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+        <div style="text-align:left;">
+          <div style="font-size:13px; font-weight:800; color:var(--owc-text);">📱 Get OneWayTaxiBihar Android App</div>
+          <div style="font-size:11.5px; color:var(--owc-text-muted);">Live GPS tracking, OTP &amp; instant bookings</div>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <a href="/downloads/passenger-latest.apk" download class="btn-act btn-act-primary" style="font-size:12px; padding:7px 14px; text-decoration:none; border-radius:999px; font-weight:800;">Download APK</a>
+          <a href="/app-download.html" style="font-size:11.5px; color:var(--owc-primary); font-weight:700; text-decoration:none;">Driver App ↗</a>
+        </div>
+      </div>
     </section>
 
     <!-- TAB 1B: TOURS & SIGHTSEEING -->
@@ -1096,13 +1106,16 @@
 
         // Fetch genuine trips from backend for this active phone
         try {
-          const res = await fetch(`/api/passenger/trips?phone=${encodeURIComponent(activePhone)}`);
+          const paxTok = localStorage.getItem('otb_token') || localStorage.getItem('otb_session_token') || sessionStorage.getItem('otb_session_token') || '';
+          const paxHeaders = paxTok ? { 'Authorization': `Bearer ${paxTok}` } : {};
+          const res = await fetch(`/api/passenger/trips?phone=${encodeURIComponent(activePhone)}`, { headers: paxHeaders });
           if (res.ok) {
             const data = await res.json();
-            if (data && Array.isArray(data.trips)) {
+            const list = Array.isArray(data?.bookings) ? data.bookings : Array.isArray(data?.trips) ? data.trips : null;
+            if (list) {
               const map = new Map();
               bookings.forEach(b => { if (b && b.bookingId) map.set(b.bookingId, b); });
-              data.trips.forEach(b => { if (b && b.bookingId) map.set(b.bookingId, b); });
+              list.forEach(b => { if (b && b.bookingId) map.set(b.bookingId, b); });
               bookings = Array.from(map.values());
             }
           }
@@ -1151,6 +1164,13 @@
                     b.assignedDriverCarNo = data.booking.assignedDriverCarNo || null;
                     b.assignedDriverPhone = data.booking.assignedDriverPhone || null;
                     b.driverDetails = data.booking.driverDetails || null;
+                    b.tripOtp = data.booking.tripOtp || data.booking.startOtp || b.tripOtp || null;
+                    b.paymentMethod = data.booking.paymentMethod || b.paymentMethod || 'cash';
+                    b.paymentStatus = data.booking.paymentStatus || b.paymentStatus || 'pending';
+                    b.advancePaid = Number(data.booking.advancePaid ?? b.advancePaid ?? 0);
+                    b.balanceDue = Number(data.booking.balanceDue ?? b.balanceDue ?? 0);
+                    b.is_high_priority = Boolean(data.booking.is_high_priority || b.is_high_priority);
+                    b.reassignedNotice = data.booking.reassignedNotice || '';
                   }
                 }
               } catch (err) {
@@ -1220,8 +1240,18 @@ const date = b.pickupDate || b.date || 'Today';
           
           const rawStatus = (b.bookingStatus || b.status || 'CONFIRMED').toUpperCase();
           const isCancelled = rawStatus === 'CANCELLED' || rawStatus === 'REJECTED';
-          const isDriverAssigned = Boolean(b.assignedDriverId || b.driverDetails?.id || b.assignedDriverName || rawStatus === 'DRIVER ASSIGNED');
-          const isDriverAccepted = rawStatus === 'ACCEPTED' || rawStatus === 'ON THE WAY' || rawStatus === 'ARRIVED' || rawStatus === 'TRIP STARTED' || rawStatus === 'COMPLETED';
+          const isDriverAssigned = Boolean(b.assignedDriverId || b.driverDetails?.id || b.assignedDriverName || rawStatus === 'DRIVER ASSIGNED' || rawStatus === 'DRIVER_ASSIGNED');
+          const isDriverAccepted = rawStatus === 'ACCEPTED' || rawStatus === 'ON THE WAY' || rawStatus === 'DRIVER_EN_ROUTE' || rawStatus === 'ARRIVED' || rawStatus === 'TRIP STARTED' || rawStatus === 'STARTED' || rawStatus === 'COMPLETED';
+          const isPriorityRedispatch = !isDriverAssigned && !isDriverAccepted && !isCancelled && (rawStatus === 'SEARCHING' || b.is_high_priority || b.reassignedNotice);
+          const tripOtp = b.tripOtp || b.startOtp || '';
+          const advancePaid = Number(b.advancePaid || 0);
+          const balanceDue = Number(b.balanceDue !== undefined ? b.balanceDue : Math.max(0, fare - advancePaid));
+          const payStatus = (b.paymentStatus || '').toUpperCase();
+          const paymentLabel = (payStatus.startsWith('PAID') || balanceDue <= 0)
+            ? `Paid Online (₹${fare.toLocaleString('en-IN')})`
+            : advancePaid > 0
+              ? `₹${advancePaid.toLocaleString('en-IN')} Advance Paid • ₹${balanceDue.toLocaleString('en-IN')} Due`
+              : (b.paymentMethod === 'online' || b.paymentMethod === 'upi' ? 'Online / UPI on Ride' : 'Cash / UPI on Ride');
 
           let statusBadge = '';
           let chauffeurCardHtml = '';
@@ -1234,7 +1264,7 @@ const date = b.pickupDate || b.date || 'Today';
               </div>
             `;
           } else if (isDriverAccepted) {
-            statusBadge = `<span class="booking-status-pill status-confirmed">🟢 Chauffeur Accepted &amp; Confirmed</span>`;
+            statusBadge = `<span class="booking-status-pill status-confirmed">🟢 ${rawStatus === 'COMPLETED' ? 'Trip Completed' : rawStatus === 'TRIP STARTED' || rawStatus === 'STARTED' ? 'Trip In Progress' : 'Chauffeur Accepted &amp; Confirmed'}</span>`;
             const drvName = b.assignedDriverName || b.driverDetails?.name || 'Assigned Driver';
             const drvCar = b.assignedDriverCarNo || b.driverDetails?.vehicleNumber || 'Cab';
             const drvPhone = b.assignedDriverPhone || b.driverDetails?.phone || '8002141816';
@@ -1242,7 +1272,9 @@ const date = b.pickupDate || b.date || 'Today';
               <div style="background:rgba(16, 185, 129, 0.08); border:1.5px solid rgba(16, 185, 129, 0.25); border-radius:12px; padding:14px; margin-bottom:14px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
                   <span style="font-size:11px; font-weight:800; color:#10b981; text-transform:uppercase; letter-spacing:0.5px;">✓ CHAUFFEUR ACCEPTED &amp; ALLOCATED</span>
-                  <span style="font-size:11px; font-weight:800; background:#10b981; color:#fff; padding:2px 8px; border-radius:9999px;">Confirmed</span>
+                  ${tripOtp && rawStatus !== 'COMPLETED' && rawStatus !== 'TRIP STARTED' && rawStatus !== 'STARTED'
+                    ? `<span style="font-size:12px; font-weight:900; background:#059669; color:#fff; padding:3px 10px; border-radius:9999px; letter-spacing:1px;">OTP: ${escapeHtml(String(tripOtp))}</span>`
+                    : `<span style="font-size:11px; font-weight:800; background:#10b981; color:#fff; padding:2px 8px; border-radius:9999px;">Confirmed</span>`}
                 </div>
                 <div style="font-size:16px; font-weight:900; color:var(--owc-text);">${escapeHtml(drvName)}</div>
                 <div style="font-size:13px; color:var(--owc-text-muted); margin-top:3px;">Vehicle: <strong>${escapeHtml(drvCar)}</strong></div>
@@ -1258,11 +1290,22 @@ const date = b.pickupDate || b.date || 'Today';
             const drvCar = b.assignedDriverCarNo || b.driverDetails?.vehicleNumber || 'Commercial Taxi';
             chauffeurCardHtml = `
               <div style="background:rgba(245, 158, 11, 0.08); border:1.5px solid rgba(245, 158, 11, 0.25); border-radius:12px; padding:14px; margin-bottom:14px;">
-                <div style="font-size:11px; font-weight:800; color:#d97706; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:4px;">🟡 CHAUFFEUR ALLOCATION IN PROGRESS</div>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                  <span style="font-size:11px; font-weight:800; color:#d97706; text-transform:uppercase; letter-spacing:0.5px;">🟡 CHAUFFEUR ALLOCATION IN PROGRESS</span>
+                  ${tripOtp ? `<span style="font-size:11px; font-weight:900; background:#d97706; color:#fff; padding:2px 8px; border-radius:9999px;">OTP: ${escapeHtml(String(tripOtp))}</span>` : ''}
+                </div>
                 <div style="font-size:14.5px; font-weight:800; color:var(--owc-text);">Chauffeur: ${escapeHtml(drvName)} (${escapeHtml(drvCar)})</div>
                 <div style="font-size:12px; color:var(--owc-text-muted); margin-top:4px; line-height:1.45;">
                   Our dispatch desk has allocated this chauffeur. Waiting for driver to accept and confirm trip on the driver partner app.
                 </div>
+              </div>
+            `;
+          } else if (isPriorityRedispatch) {
+            statusBadge = `<span class="booking-status-pill" style="background:rgba(234, 88, 12, 0.14); color:#ea580c; border:1px solid rgba(234, 88, 12, 0.35); font-weight:800;">🟠 Priority Driver Dispatch</span>`;
+            chauffeurCardHtml = `
+              <div style="background:rgba(234, 88, 12, 0.08); border:1.5px solid rgba(234, 88, 12, 0.3); border-radius:12px; padding:12px 14px; margin-bottom:14px;">
+                <div style="font-size:11.5px; font-weight:800; color:#ea580c; margin-bottom:3px;">PRIORITY RE-DISPATCH ACTIVE</div>
+                <div style="font-size:12.5px; color:var(--owc-text-muted); line-height:1.45;">${escapeHtml(b.reassignedNotice || 'Assigning our highest-priority nearby chauffeur to your trip now.')}</div>
               </div>
             `;
           } else {
@@ -1307,8 +1350,8 @@ const date = b.pickupDate || b.date || 'Today';
                   <div class="meta-item-val" style="color: var(--owc-primary);">₹${fare.toLocaleString('en-IN')}</div>
                 </div>
                 <div>
-                  <div class="meta-item-title">Payment Mode</div>
-                  <div class="meta-item-val">Cash on Ride</div>
+                  <div class="meta-item-title">Payment Status</div>
+                  <div class="meta-item-val">${paymentLabel}</div>
                 </div>
               </div>
 
@@ -1620,13 +1663,18 @@ const date = b.pickupDate || b.date || 'Today';
         }).join('');
       }
 
-      // Initialize
+      // Initialize + live 10s sync with backend for driver allocation, transfer & payment status
       document.addEventListener('DOMContentLoaded', () => {
         loadPassengerData();
         loadTourismData();
       });
       loadPassengerData();
       loadTourismData();
+
+      setInterval(() => {
+        if (document.hidden) return;
+        loadPassengerData();
+      }, 10000);
     })();
   </script>
   <script src="/js/brand-logo.js?v=20261016_v1"></script>

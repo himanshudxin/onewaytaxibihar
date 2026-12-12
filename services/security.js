@@ -17,9 +17,42 @@ const crypto = require('crypto');
 // ---------------------------------------------------------------------------
 // 1. CONFIGURATION & SECRETS (From Environment Variables Only)
 // ---------------------------------------------------------------------------
-const JWT_SECRET = process.env.JWT_SECRET || 'oneway_secure_jwt_secret_production_2026_bihar';
+const IS_PROD = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
+const JWT_SECRET = process.env.JWT_SECRET || (IS_PROD ? crypto.randomBytes(32).toString('hex') : 'oneway_test_jwt_secret_2026_bihar');
+if (IS_PROD && !process.env.JWT_SECRET) {
+  console.warn('[Security] WARNING: JWT_SECRET env var missing in production; using ephemeral process secret.');
+}
 const JWT_EXPIRY_SECONDS = 8 * 3600; // 8 hours active session
 const AUTHORIZED_ADMIN_PHONE = (process.env.ADMIN_AUTHORIZED_PHONE || '6206494214').replace(/\D/g, '').slice(-10);
+
+const TRUSTED_ORIGINS = new Set([
+  'https://onewaytaxibihar.com',
+  'https://www.onewaytaxibihar.com',
+  'https://onewaytaxibihar.vercel.app'
+]);
+
+function isAllowedOrigin(origin) {
+  if (!origin || typeof origin !== 'string') return false;
+  if (TRUSTED_ORIGINS.has(origin)) return true;
+  if (/^https:\/\/onewaytaxibihar(-[a-z0-9-]+)?\.vercel\.app$/i.test(origin)) return true;
+  if (/^https:\/\/[a-z0-9-]+-himanshudxin\.vercel\.app$/i.test(origin)) return true;
+  if (/^http:\/\/(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+)(:\d+)?$/i.test(origin)) return !IS_PROD || !process.env.VERCEL;
+  return false;
+}
+
+function applyCorsHeaders(req, res) {
+  const reqOrigin = req.headers['origin'];
+  res.setHeader('Vary', 'Origin');
+  if (reqOrigin && isAllowedOrigin(reqOrigin)) {
+    res.setHeader('Access-Control-Allow-Origin', reqOrigin);
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+  } else if (!reqOrigin) {
+    res.setHeader('Access-Control-Allow-Origin', 'https://onewaytaxibihar.com');
+  }
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS, PATCH');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With, Idempotency-Key, Accept, Origin, X-CSRF-Token, x-csrf-token, X-Broken-Note, x-broken-note, X-XSRF-TOKEN, x-xsrf-token');
+  res.setHeader('Access-Control-Expose-Headers', 'X-CSRF-Token, X-Broken-Note, Set-Cookie');
+}
 
 // Default Rotated Master Admin (Pre-hashed with secure salt from env)
 const DEFAULT_SALT = process.env.ADMIN_PASSWORD_SALT || '7f9a2b8c4d1e3f6a5b8c9d0e1f2a3b4c';
@@ -826,5 +859,7 @@ module.exports = {
   sanitizeString,
   sanitizePhone,
   deepSanitizePayload,
-  isPayloadMalicious
+  isPayloadMalicious,
+  isAllowedOrigin,
+  applyCorsHeaders
 };

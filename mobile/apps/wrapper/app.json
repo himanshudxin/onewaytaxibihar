@@ -1,0 +1,23 @@
+{
+  "expo": {
+    "name": "OneWay Taxi Driver (Speed Edition)",
+    "slug": "onewaytaxidriver-wrapper",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "../driver/assets/driver-icon.png",
+    "userInterfaceStyle": "dark",
+    "android": {
+      "package": "com.onewaytaxibihar.driver.wrapper",
+      "versionCode": 1,
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "FOREGROUND_SERVICE",
+        "FOREGROUND_SERVICE_LOCATION",
+        "VIBRATE",
+        "POST_NOTIFICATIONS",
+        "WAKE_LOCK"
+      ]
+    }
+  }
+}

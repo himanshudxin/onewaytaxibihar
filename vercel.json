@@ -2,11 +2,18 @@
   "cleanUrls": false,
   "trailingSlash": false,
   "redirects": [
-    { "source": "/downloads/passenger-latest.apk", "destination": "https://expo.dev/artifacts/eas/5kEdzYINjR4QdAiAJ4B8qSiZ4gzB6JblWZxcdbQEBQg.apk", "permanent": false },
-    { "source": "/downloads/driver-latest.apk", "destination": "https://expo.dev/artifacts/eas/Hr4wsZUdif9a_q9kEXk0NtggGPAn7BtcdDNyae0Hlkc.apk", "permanent": false },
-    { "source": "/downloads/admin-latest.apk", "destination": "https://expo.dev/artifacts/eas/JWZOxb5sb1ZpHUJ2AOC-WTJvFwrQlqrq_dSBLG5ZfEk.apk", "permanent": false }
+    { "source": "/downloads/onewaytaxi-passenger.apk", "destination": "/downloads/passenger-latest.apk", "permanent": false },
+    { "source": "/downloads/OneWayTaxiBihar-Latest.apk", "destination": "/downloads/passenger-latest.apk", "permanent": false },
+    { "source": "/downloads/onewaytaxi-driver.apk", "destination": "/downloads/driver-latest.apk", "permanent": false },
+    { "source": "/downloads/onewaytaxi-admin.apk", "destination": "/downloads/admin-latest.apk", "permanent": false },
+    { "source": "/three-apps-preview.html", "destination": "/app-download.html", "permanent": false },
+    { "source": "/three-apps-preview", "destination": "/app-download.html", "permanent": false }
   ],
   "rewrites": [
+    { "source": "/app-download", "destination": "/app-download.html" },
+    { "source": "/data/db.json(.*)", "destination": "/404.html" },
+    { "source": "/data/tunnel.json", "destination": "/404.html" },
+    { "source": "/data/backups/(.*)", "destination": "/404.html" },
     { "source": "/api/admin/leads/:path*", "destination": "/api/leads" },
     { "source": "/api/admin/leads", "destination": "/api/leads" },
     { "source": "/api/admin/enquiries/:path*", "destination": "/api/leads" },
@@ -56,16 +63,17 @@
     {
       "source": "/(.*)",
       "headers": [
+        { "key": "Strict-Transport-Security", "value": "max-age=31536000; includeSubDomains; preload" },
         { "key": "X-Content-Type-Options", "value": "nosniff" },
         { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
         { "key": "X-XSS-Protection", "value": "1; mode=block" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "Content-Security-Policy", "value": "default-src 'self' https:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; connect-src 'self' https: wss:; font-src 'self' data: https:; frame-src 'self' https:; object-src 'none'; base-uri 'self'; frame-ancestors 'self';" }
       ]
     },
     {
       "source": "/api/:path*",
       "headers": [
-        { "key": "Access-Control-Allow-Origin", "value": "*" },
         { "key": "Access-Control-Allow-Methods", "value": "GET, POST, PUT, DELETE, OPTIONS, PATCH" },
         { "key": "Access-Control-Allow-Headers", "value": "Content-Type, Authorization, X-Requested-With, Idempotency-Key, Accept, Origin, X-CSRF-Token, x-csrf-token, X-Broken-Note, x-broken-note, X-XSRF-TOKEN, x-xsrf-token" },
         { "key": "Access-Control-Expose-Headers", "value": "X-CSRF-Token, X-Broken-Note, Set-Cookie" }
@@ -103,6 +111,14 @@
       "headers": [
         { "key": "Content-Type", "value": "application/json; charset=utf-8" },
         { "key": "Cache-Control", "value": "public, max-age=86400" }
+      ]
+    },
+    {
+      "source": "/downloads/(.*\\.apk)",
+      "headers": [
+        { "key": "Content-Type", "value": "application/vnd.android.package-archive" },
+        { "key": "Content-Disposition", "value": "attachment" },
+        { "key": "Cache-Control", "value": "public, max-age=3600, must-revalidate" }
       ]
     },
     {

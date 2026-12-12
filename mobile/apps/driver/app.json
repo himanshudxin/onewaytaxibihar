@@ -2,7 +2,7 @@
   "expo": {
     "name": "Oneway Taxi Driver",
     "slug": "onewaytaxibihar",
-    "version": "1.0.0",
+    "version": "1.2.0",
     "orientation": "portrait",
     "icon": "./assets/driver-icon.png",
     "scheme": "onewaytaxidriver",
@@ -38,7 +38,7 @@
         "backgroundColor": "#070B13"
       },
       "package": "com.onewaytaxibihar.driver",
-      "versionCode": 3,
+      "versionCode": 4,
       "usesCleartextTraffic": false,
       "permissions": [
         "ACCESS_COARSE_LOCATION",

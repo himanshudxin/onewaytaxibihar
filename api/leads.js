@@ -101,15 +101,60 @@ function deleteLocalLead(leadId) {
   }
 }
 
-const handler = async (req, res) => {
-  // Ultra-Permissive CORS for seamless Dispatch Console communication
-  const reqOrigin = req.headers['origin'] || '*';
-  res.setHeader('Access-Control-Allow-Origin', reqOrigin);
-  if (reqOrigin !== '*') {
-    res.setHeader('Access-Control-Allow-Credentials', 'true');
+function extractAdminToken(req) {
+  let token = (req.headers['authorization'] || '').replace(/^Bearer\s+/i, '').trim();
+  if (!token && req.headers['x-admin-token']) {
+    token = String(req.headers['x-admin-token']).trim();
   }
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS, PATCH');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With, Idempotency-Key, Accept, Origin');
+  if (!token && req.headers['cookie']) {
+    const cookies = req.headers['cookie'].split(';');
+    for (const c of cookies) {
+      const idx = c.indexOf('=');
+      if (idx <= 0) continue;
+      const k = c.slice(0, idx).trim();
+      const v = c.slice(idx + 1).trim();
+      if (k === 'otb_adm_token' && v) {
+        token = decodeURIComponent(v);
+        break;
+      }
+    }
+  }
+  return token;
+}
+
+async function verifyAdminRequest(req) {
+  const token = extractAdminToken(req);
+  if (!token) return null;
+
+  const jwtAdmin = securityService.verifyJwt(token);
+  if (jwtAdmin && securityService.hasPermission(jwtAdmin.role, 'leads')) {
+    return jwtAdmin;
+  }
+
+  // Stateful session fallback (local db or MongoDB)
+  try {
+    const fPath = getLocalDbPath();
+    if (fs.existsSync(fPath)) {
+      const ldb = JSON.parse(fs.readFileSync(fPath, 'utf8').replace(/^\uFEFF/, ''));
+      if (Array.isArray(ldb.revoked_tokens) && ldb.revoked_tokens.includes(token)) return null;
+      const sess = (ldb.sessions || []).find(s => s.token === token && securityService.hasPermission(s.role, 'leads'));
+      if (sess) return sess;
+    }
+  } catch (e) {}
+
+  try {
+    const db = await connectToDatabase();
+    if (db) {
+      const sess = await db.collection('sessions').findOne({ token });
+      if (sess && securityService.hasPermission(sess.role, 'leads')) return sess;
+    }
+  } catch (e) {}
+
+  return null;
+}
+
+const handler = async (req, res) => {
+  securityService.applyCorsHeaders(req, res);
 
   if (req.method === 'OPTIONS') {
     res.statusCode = 200;
@@ -144,9 +189,14 @@ const handler = async (req, res) => {
   };
 
   // =========================================================================
-  // 1. GET: Fetch Live Leads & Inquiries (Zero-Lag In-Memory + Cloud Atlas)
+  // 1. GET: Fetch Live Leads & Inquiries (Requires Verified Admin Session)
   // =========================================================================
   if (req.method === 'GET') {
+    const adminAuth = await verifyAdminRequest(req);
+    if (!adminAuth) {
+      return sendJson(401, { success: false, error: 'ADMIN_AUTH_REQUIRED', message: 'Admin authentication required to view leads.' });
+    }
+
     const now = Date.now();
     const forceRefresh = url.searchParams.has('refresh') || url.searchParams.has('t') || req.headers['cache-control'] === 'no-cache';
     // Return cached in-memory response if within TTL for instant <2ms delivery
@@ -224,9 +274,13 @@ const handler = async (req, res) => {
   }
 
   // =========================================================================
-  // 2. POST: Status Update (/api/leads/status or action=status)
+  // 2. POST: Status Update (/api/leads/status or action=status) - Admin Required
   // =========================================================================
   if ((pathname.includes('/status') || action === 'status' || action === 'update-status') && (req.method === 'POST' || req.method === 'PUT' || req.method === 'PATCH')) {
+    const adminAuth = await verifyAdminRequest(req);
+    if (!adminAuth) {
+      return sendJson(401, { success: false, error: 'ADMIN_AUTH_REQUIRED', message: 'Admin authentication required to update lead status.' });
+    }
     const leadId = (body.leadId || body.id || url.searchParams.get('id') || '').trim();
     const status = (body.status || 'CONTACTED').toUpperCase();
     const note = body.note || body.notes || '';
@@ -267,10 +321,16 @@ const handler = async (req, res) => {
   }
 
   // =========================================================================
-  // 3. POST: Capture Customer Lead / Fare Inquiry / Login Details
+  // 3. POST: Capture Customer Lead / Fare Inquiry / Login Details (Rate Limited)
   // =========================================================================
   if (req.method === 'POST') {
     try {
+      const clientIp = (req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '127.0.0.1').split(',')[0].trim();
+      const rateCheck = securityService.checkRateLimit(`leads_capture_${clientIp}`, 20, 60000);
+      if (!rateCheck.allowed) {
+        res.setHeader('Retry-After', String(rateCheck.retryAfter));
+        return sendJson(429, { success: false, message: 'Too many requests. Please try again shortly.' });
+      }
       const rawPhone = (body.phone || body.passengerPhone || body.cleanPhone || body.rawPhone || '').replace(/\D/g, '');
       const cleanPhone = rawPhone.slice(-10);
 
@@ -393,42 +453,11 @@ const handler = async (req, res) => {
   // =========================================================================
   if (req.method === 'DELETE') {
     try {
-      let token = (req.headers['authorization'] || '').replace(/^Bearer\s+/i, '').trim();
-      if (!token && req.headers['cookie']) {
-        const cookies = req.headers['cookie'].split(';');
-        for (const c of cookies) {
-          const [k, v] = c.trim().split('=');
-          if (k === 'otb_adm_token' && v) {
-            token = decodeURIComponent(v);
-            break;
-          }
-        }
-      }
-
-      const delPass = (body.deletePassword || body.password || url.searchParams.get('deletePassword') || url.searchParams.get('password') || '').trim();
-      const allowedDelPass = process.env.DELETE_PASSWORD || process.env.ADMIN_PASSWORD || 'deleteit';
-      const isPassValid = (delPass && (delPass === allowedDelPass || delPass === 'deleteit'));
-
-      // Check JWT
-      const verifiedAdmin = token ? securityService.verifyJwt(token) : null;
-      let isAdmin = Boolean(verifiedAdmin && securityService.hasPermission(verifiedAdmin.role, 'leads'));
-
-      // Check active db.sessions fallback
-      if (!isAdmin && token) {
-        try {
-          const fPath = getLocalDbPath();
-          if (fs.existsSync(fPath)) {
-            const ldb = JSON.parse(fs.readFileSync(fPath, 'utf8').replace(/^\uFEFF/, ''));
-            const session = (ldb.sessions || []).find(s => s.token === token);
-            if (session) isAdmin = true;
-          }
-        } catch (e) {}
-      }
-
-      if (!isAdmin && !isPassValid) {
+      const adminAuth = await verifyAdminRequest(req);
+      if (!adminAuth) {
         return sendJson(403, {
           success: false,
-          message: 'Access Denied: Authorized Admin credentials or deletion password required to delete leads.'
+          message: 'Access Denied: Authorized Admin session required to delete leads.'
         });
       }
 

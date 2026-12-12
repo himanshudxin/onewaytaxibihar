@@ -434,7 +434,14 @@
       <!-- Navigation Category 4: Operator & Fleet Consoles -->
       <div class="drawer-section">
         <div class="drawer-section-title">CREW &amp; FLEET</div>
-        <div class="drawer-portal-grid" style="grid-template-columns: 1fr;">
+        <div class="drawer-portal-grid" style="grid-template-columns: 1fr; gap: 8px;">
+          <a href="/app-download.html" class="drawer-portal-card driver" style="border-color: rgba(16,185,129,0.35);">
+            <span class="drawer-portal-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>
+            <div>
+              <div class="drawer-portal-title">Download Mobile Apps ↗</div>
+              <div class="drawer-portal-sub">Passenger &amp; Driver Android APKs</div>
+            </div>
+          </a>
           <a href="driver.html" class="drawer-portal-card driver">
             <span class="drawer-portal-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></span>
             <div>
@@ -1321,6 +1328,61 @@
       </div>
     </section>
 
+    <!-- ======================================================================
+         MOBILE APP DOWNLOAD SECTION (Passenger & Driver Android APKs)
+         ====================================================================== -->
+    <section class="app-section" id="mobile-app-download-section" style="padding: 44px 0; border-top: 1px solid var(--v-border, rgba(0,0,0,0.08));">
+      <div class="container">
+        <div class="section-header" style="margin-bottom: 24px;">
+          <span class="section-pill-tag">OFFICIAL ANDROID APPS • V1.2.0</span>
+          <h2 class="section-title">Download OneWayTaxiBihar Mobile Apps</h2>
+          <p class="section-subtitle">Lightweight, fast-installing Android APKs for Passengers and Driver Partners — ready for download &amp; sharing</p>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; max-width: 920px; margin: 0 auto;">
+          <!-- Passenger App Download Box -->
+          <div style="background: var(--v-card-bg, #ffffff); border: 1.5px solid rgba(16, 185, 129, 0.35); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; box-shadow: 0 8px 24px rgba(0,0,0,0.06);">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+                <span style="font-size:11px; font-weight:800; color:#10b981; background:rgba(16,185,129,0.12); padding:4px 10px; border-radius:999px; text-transform:uppercase;">Passenger App</span>
+                <span id="home-pax-ver" style="font-size:11.5px; font-weight:700; color:var(--v-text-muted, #64748b);">v1.2.0 • Android 8.0+</span>
+              </div>
+              <h3 style="margin:0 0 6px; font-size:18px; font-weight:900; color:var(--v-text-main, #0f172a);">OneWay Taxi • Passenger</h3>
+              <p style="margin:0; font-size:13px; line-height:1.5; color:var(--v-text-muted, #475569);">Book verified one-way cabs across 38 Bihar districts with live driver tracking, OTP start, and instant GST receipts.</p>
+            </div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+              <a id="home-btn-dl-pax" href="/downloads/passenger-latest.apk" download class="voyago-deal-btn" style="flex:1; justify-content:center; background:linear-gradient(135deg, #059669, #10b981); color:#ffffff; padding:11px 16px; font-size:13px; text-decoration:none;">
+                <span>📲 Download Passenger APK</span>
+              </a>
+            </div>
+          </div>
+
+          <!-- Driver App Download Box -->
+          <div style="background: var(--v-card-bg, #ffffff); border: 1.5px solid rgba(245, 158, 11, 0.4); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; box-shadow: 0 8px 24px rgba(0,0,0,0.06);">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+                <span style="font-size:11px; font-weight:800; color:#d97706; background:rgba(245,158,11,0.14); padding:4px 10px; border-radius:999px; text-transform:uppercase;">Driver Partner</span>
+                <span id="home-drv-ver" style="font-size:11.5px; font-weight:700; color:var(--v-text-muted, #64748b);">v1.2.0 • Android 8.0+</span>
+              </div>
+              <h3 style="margin:0 0 6px; font-size:18px; font-weight:900; color:var(--v-text-main, #0f172a);">OneWay Taxi • Driver Partner</h3>
+              <p style="margin:0; font-size:13px; line-height:1.5; color:var(--v-text-muted, #475569);">Instant outstation trip alerts, turn-by-turn navigation, 85% earnings ledger, and direct UPI payout requests.</p>
+            </div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+              <a id="home-btn-dl-drv" href="/downloads/driver-latest.apk" download class="voyago-deal-btn" style="flex:1; justify-content:center; background:linear-gradient(135deg, #d97706, #f59e0b); color:#090d16; font-weight:900; padding:11px 16px; font-size:13px; text-decoration:none;">
+                <span>🚖 Download Driver APK</span>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div style="text-align:center; margin-top:16px;">
+          <a href="/app-download.html" style="font-size:13px; font-weight:800; color:#10b981; text-decoration:none;">
+            Open Full Mobile App Download Center &amp; Install Guide ➔
+          </a>
+        </div>
+      </div>
+    </section>
+
   </main>
 
   <!-- ======================================================================
@@ -1389,6 +1451,7 @@
             <li><a href="/fare-chart">Patna One-Way Fare Chart (from ₹699)</a></li>
             <li><a href="javascript:void(0)" onclick="window.openFareChartModal()">Rate Card &amp; Pricing Calculator</a></li>
             <li><a href="driver.html" class="footer-partner-link">Driver Partner Console ↗</a></li>
+            <li><a href="/app-download.html">Download Mobile Apps (Passenger &amp; Driver APK) ↗</a></li>
             <li><a href="javascript:void(0)" onclick="window.openInvoiceModal()">Request Official GST Tax Invoice</a></li>
           </ul>
         </div>

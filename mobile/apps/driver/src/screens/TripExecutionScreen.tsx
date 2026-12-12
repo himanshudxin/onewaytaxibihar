@@ -18,6 +18,7 @@ import * as Location from 'expo-location';
 import { Colors } from '../../../../shared/theme/colors';
 import { useTheme } from '../../../../shared/theme/ThemeContext';
 import { UberMapView } from '../../../../shared/components/UberMapView';
+import { SwipeConfirmSlider } from '../../../../shared/components/SwipeConfirmSlider';
 import { useDriver } from '../context/DriverContext';
 import { MobileApiClient } from '../../../../shared/services/api';
 import { FleetSyncService } from '../../../../shared/services/fleetSync';
@@ -40,18 +41,51 @@ import {
   ShieldCheck,
   QrCode,
   Banknote,
+  MessageSquare,
+  XCircle,
 } from 'lucide-react-native';
 
+const CANCEL_REASONS = [
+  'Vehicle breakdown / tyre puncture',
+  'Traffic / route blockage',
+  'Customer unreachable',
+  'CUSTOMER_NO_SHOW',
+  'Personal emergency',
+];
+
+const PRESET_MESSAGES = [
+  'Main pickup location par pahunch gaya hoon',
+  'Traffic mein hoon, 5 min lagenge',
+  'Pickup gate par wait kar raha hoon',
+];
+
+function haversineMeters(lat1?: number, lng1?: number, lat2?: number, lng2?: number): number {
+  if (!lat1 || !lng1 || !lat2 || !lng2) return 9999;
+  const R = 6371000;
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+}
+
 export const TripExecutionScreen = ({ navigation }: any) => {
-  const { activeTrip, setActiveTrip, refreshEarnings } = useDriver();
+  const { driver, activeTrip, setActiveTrip, refreshEarnings, refreshProfile } = useDriver();
   const { colors, isDark } = useTheme();
 
-  // Stages: 'NAVIGATE' -> 'ARRIVED' -> 'START_OTP' -> 'IN_TRANSIT' -> 'COMPLETE'
+  // Stages: 'NAVIGATE' -> 'ARRIVED' -> 'START_OTP' -> 'IN_TRANSIT' -> 'COMPLETED'
   const [tripStage, setTripStage] = useState<'NAVIGATE' | 'ARRIVED' | 'START_OTP' | 'IN_TRANSIT' | 'COMPLETED'>('NAVIGATE');
   const [enteredOtp, setEnteredOtp] = useState('');
   const [loading, setLoading] = useState(false);
   const [showCollectModal, setShowCollectModal] = useState(false);
+  const [showCancelModal, setShowCancelModal] = useState(false);
+  const [selectedCancelReason, setSelectedCancelReason] = useState(CANCEL_REASONS[0]);
+  const [cancelling, setCancelling] = useState(false);
+  const [arrivedTimestamp, setArrivedTimestamp] = useState<number | null>(null);
+  const [extraTollsInput, setExtraTollsInput] = useState('');
   const [driverCoords, setDriverCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [collectMode, setCollectMode] = useState<'options' | 'qr_code'>('options');
+  const [qrBase64, setQrBase64] = useState<string>('');
 
   useEffect(() => {
     let sub: any = null;
@@ -89,6 +123,42 @@ export const TripExecutionScreen = ({ navigation }: any) => {
     };
   }, []);
 
+  const totalFare = activeTrip ? (activeTrip.fareBreakdown?.totalFare || (activeTrip as any).totalFare || 0) : 0;
+  const is100PercentPaidOnline = Boolean(
+    activeTrip && (
+      activeTrip.paymentMethod === 'full_online_razorpay' ||
+      activeTrip.paymentMethod === 'full_prepaid' ||
+      activeTrip.paymentStatus === 'paid' ||
+      activeTrip.paymentStatus === 'completed'
+    )
+  );
+
+  const is15PercentAdvancePaid = Boolean(
+    activeTrip && (
+      activeTrip.paymentMethod === 'advance_15_razorpay' ||
+      activeTrip.paymentMethod === 'advance_token' ||
+      activeTrip.paymentStatus === 'partially_paid' ||
+      Boolean(activeTrip.advancePaid && activeTrip.advancePaid > 0)
+    )
+  );
+
+  const advancePaid = activeTrip ? (activeTrip.advancePaid || (is15PercentAdvancePaid ? Math.max(Math.round(totalFare * 0.15), 199) : 0)) : 0;
+  const baseBalanceToCollect = is100PercentPaidOnline ? 0 : (activeTrip?.balanceDue !== undefined ? activeTrip.balanceDue : (totalFare - advancePaid));
+  const extraTolls = Math.max(0, Number(extraTollsInput) || 0);
+  const balanceToCollect = baseBalanceToCollect + extraTolls;
+  const driverUpiHandle = driver?.documents?.upiId || '8002141816@ybl';
+
+  useEffect(() => {
+    if (balanceToCollect > 0 && activeTrip) {
+      const upiUri = `upi://pay?pa=${encodeURIComponent(driverUpiHandle)}&pn=OneWayTaxiBihar&am=${balanceToCollect}&cu=INR&tn=Balance_${activeTrip.referenceNumber}`;
+      QRCode.toDataURL(upiUri, { width: 220, margin: 1 })
+        .then((url: string) => {
+          setQrBase64(url);
+        })
+        .catch(() => { });
+    }
+  }, [balanceToCollect, activeTrip?.referenceNumber, driverUpiHandle]);
+
   if (!activeTrip) {
     return (
       <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background, justifyContent: 'center', alignItems: 'center' }]}>
@@ -99,36 +169,6 @@ export const TripExecutionScreen = ({ navigation }: any) => {
       </SafeAreaView>
     );
   }
-
-  const totalFare = activeTrip.fareBreakdown?.totalFare || (activeTrip as any).totalFare || 2199;
-  const is100PercentPaidOnline = 
-    activeTrip.paymentMethod === 'full_online_razorpay' || 
-    activeTrip.paymentMethod === 'full_prepaid' || 
-    activeTrip.paymentStatus === 'paid' || 
-    activeTrip.paymentStatus === 'completed';
-
-  const is15PercentAdvancePaid = 
-    activeTrip.paymentMethod === 'advance_15_razorpay' || 
-    activeTrip.paymentMethod === 'advance_token' || 
-    activeTrip.paymentStatus === 'partially_paid' ||
-    Boolean(activeTrip.advancePaid && activeTrip.advancePaid > 0);
-
-  const advancePaid = activeTrip.advancePaid || (is15PercentAdvancePaid ? Math.max(Math.round(totalFare * 0.15), 199) : 0);
-  const balanceToCollect = is100PercentPaidOnline ? 0 : (activeTrip.balanceDue !== undefined ? activeTrip.balanceDue : (totalFare - advancePaid));
-
-  const [collectMode, setCollectMode] = useState<'options' | 'qr_code'>('options');
-  const [qrBase64, setQrBase64] = useState<string>('');
-
-  useEffect(() => {
-    if (balanceToCollect > 0 && activeTrip) {
-      const upiUri = `upi://pay?pa=8002141816@ybl&pn=OneWayTaxiBihar&am=${balanceToCollect}&cu=INR&tn=Balance_${activeTrip.referenceNumber}`;
-      QRCode.toDataURL(upiUri, { width: 220, margin: 1 })
-        .then((url: string) => {
-          setQrBase64(url);
-        })
-        .catch(() => {});
-    }
-  }, [balanceToCollect, activeTrip?.referenceNumber]);
 
   const handleLaunchNavigation = async () => {
     try {
@@ -160,8 +200,24 @@ export const TripExecutionScreen = ({ navigation }: any) => {
     }
   };
 
-  const handleCallSos = () => {
-    Alert.alert('Emergency Dispatch SOS', 'Connect to Bihar Police & Emergency Helpline (112)?', [
+  const handleSendPresetMessage = (msg: string) => {
+    const clean = String(activeTrip.passengerPhone || '').replace(/\D/g, '').slice(-10);
+    const waUrl = `https://wa.me/${clean ? '91' + clean : '916206494214'}?text=${encodeURIComponent(msg)}`;
+    Linking.openURL(waUrl).catch(() => {
+      Linking.openURL(`sms:${clean}?body=${encodeURIComponent(msg)}`).catch(() => { });
+    });
+  };
+
+  const handleCallSos = async () => {
+    try {
+      await MobileApiClient.sendDriverSos({
+        bookingId: activeTrip.referenceNumber || activeTrip.id,
+        lat: driverCoords?.lat,
+        lng: driverCoords?.lng,
+        reason: 'Driver triggered SOS during active trip'
+      });
+    } catch (e) { }
+    Alert.alert('Emergency Dispatch SOS Sent', 'Your live GPS coordinates & Trip ID were dispatched to Admin Support. Call Police (112)?', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Call 112 SOS', style: 'destructive', onPress: () => Linking.openURL('tel:112') }
     ]);
@@ -169,25 +225,65 @@ export const TripExecutionScreen = ({ navigation }: any) => {
 
   const handleMarkArrived = () => {
     setTripStage('START_OTP');
-    FleetSyncService.updateTripStatus(activeTrip.referenceNumber, 'arrived');
+    setArrivedTimestamp(Date.now());
+    MobileApiClient.updateDriverTripStatus(activeTrip.referenceNumber, 'ARRIVED', undefined, 'Chauffeur arrived at doorstep').catch(() => { });
     Alert.alert('Doorstep Arrival Logged', 'Passenger has been notified that your taxi is waiting outside.');
   };
 
-  const handleStartTripWithOtp = () => {
-    const validOtps = [activeTrip.startOtp].filter(Boolean);
-    if (!enteredOtp.trim()) {
-      Alert.alert('OTP Required', 'Please enter the 4-digit Ride Start OTP provided by the passenger.');
+  const handleStartTripWithOtp = async () => {
+    const cleanOtp = enteredOtp.trim();
+    if (!cleanOtp || cleanOtp.length < 4) {
+      Alert.alert('OTP Required', 'Please ask the passenger for the 4-digit Ride Start OTP and enter all 4 digits.');
       return;
     }
 
-    if (!validOtps.includes(enteredOtp.trim())) {
+    if (activeTrip.startOtp && cleanOtp !== String(activeTrip.startOtp).trim()) {
       Alert.alert('Invalid OTP', 'The OTP entered does not match the passenger ride security code.');
       return;
     }
 
+    const res = await MobileApiClient.updateDriverTripStatus(activeTrip.referenceNumber, 'TRIP STARTED', cleanOtp, 'Passenger boarded, OTP verified');
+    if (res && res.success === false) {
+      Alert.alert('OTP Verification Failed', res.message || 'Invalid 4-digit passenger OTP.');
+      return;
+    }
+
     setTripStage('IN_TRANSIT');
-    FleetSyncService.updateTripStatus(activeTrip.referenceNumber, 'started');
     Alert.alert('Trip Started!', 'Drive safely. Passenger OTP verified. Navigation active to destination.');
+  };
+
+  const handleCancelActiveTrip = async () => {
+    setCancelling(true);
+    try {
+      const waitMinutes = arrivedTimestamp ? Math.floor((Date.now() - arrivedTimestamp) / 60000) : 0;
+      const pickupLat = (activeTrip as any).pickupLat;
+      const pickupLng = (activeTrip as any).pickupLng;
+      const distMeters = (driverCoords && pickupLat && pickupLng)
+        ? haversineMeters(driverCoords.lat, driverCoords.lng, pickupLat, pickupLng)
+        : (arrivedTimestamp ? 50 : 9999);
+
+      const res = await MobileApiClient.cancelAcceptedTrip(
+        activeTrip.referenceNumber || activeTrip.id,
+        selectedCancelReason,
+        distMeters,
+        waitMinutes
+      );
+      setShowCancelModal(false);
+      Alert.alert('Trip Cancelled', res?.message || 'Booking returned to priority dispatch pool.', [
+        {
+          text: 'OK',
+          onPress: async () => {
+            setActiveTrip(null);
+            await refreshProfile();
+            navigation.replace('DriverTabs');
+          }
+        }
+      ]);
+    } catch (e: any) {
+      Alert.alert('Cancellation Error', e?.message || 'Unable to cancel trip right now.');
+    } finally {
+      setCancelling(false);
+    }
   };
 
   const handleCompleteTrip = () => {
@@ -198,8 +294,15 @@ export const TripExecutionScreen = ({ navigation }: any) => {
     setLoading(true);
     try {
       setShowCollectModal(false);
-      await FleetSyncService.updateTripStatus(activeTrip.referenceNumber, 'completed');
+      await MobileApiClient.updateDriverTripStatus(
+        activeTrip.referenceNumber,
+        'COMPLETED',
+        undefined,
+        `Trip completed safely (Extra tolls: Rs ${extraTolls})`,
+        extraTolls
+      );
       await refreshEarnings();
+      await refreshProfile();
       Alert.alert('Trip Completed!', `Fare collection confirmed. Net payout added to your daily wallet ledger.`, [
         {
           text: 'Return to Console',
@@ -247,7 +350,7 @@ export const TripExecutionScreen = ({ navigation }: any) => {
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        
+
         {/* Real-time Highway Route & Turn-by-Turn Map */}
         <View style={[styles.mapContainer, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <View style={styles.mapHeaderRow}>
@@ -305,7 +408,7 @@ export const TripExecutionScreen = ({ navigation }: any) => {
               </View>
 
               <TouchableOpacity
-                style={[styles.largeActionBtn, { backgroundColor: colors.primary }]}
+                style={[styles.largeActionBtn, { backgroundColor: colors.primary, minHeight: 54 }]}
                 onPress={handleLaunchNavigation}
               >
                 <Navigation size={22} color="#FFFFFF" />
@@ -313,11 +416,36 @@ export const TripExecutionScreen = ({ navigation }: any) => {
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={[styles.secondaryActionBtn, { borderColor: colors.primary }]}
+                style={[styles.secondaryActionBtn, { borderColor: colors.primary, minHeight: 54 }]}
                 onPress={handleMarkArrived}
               >
                 <CheckCircle2 size={18} color={colors.primary} />
                 <Text style={[styles.secondaryActionText, { color: colors.primary }]}>Mark Arrived at Doorstep</Text>
+              </TouchableOpacity>
+
+              {/* Quick Preset Hindi Messages */}
+              <View style={{ marginTop: 4, gap: 6 }}>
+                <Text style={{ fontSize: 11, fontWeight: '800', color: colors.textMuted }}>QUICK MESSAGE TO RIDER</Text>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                  {PRESET_MESSAGES.map((msg) => (
+                    <TouchableOpacity
+                      key={msg}
+                      onPress={() => handleSendPresetMessage(msg)}
+                      style={{ backgroundColor: colors.surfaceElevated, borderWidth: 1, borderColor: colors.border, borderRadius: 16, paddingHorizontal: 10, paddingVertical: 7, flexDirection: 'row', alignItems: 'center', gap: 5 }}
+                    >
+                      <MessageSquare size={12} color={colors.primary} />
+                      <Text style={{ color: colors.textSecondary, fontSize: 11, fontWeight: '700' }}>{msg}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </View>
+
+              <TouchableOpacity
+                onPress={() => setShowCancelModal(true)}
+                style={{ minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: colors.border, justifyContent: 'center', alignItems: 'center', flexDirection: 'row', gap: 6, marginTop: 4 }}
+              >
+                <XCircle size={16} color={colors.danger} />
+                <Text style={{ color: colors.danger, fontSize: 13, fontWeight: '800' }}>Cancel Trip</Text>
               </TouchableOpacity>
             </View>
           )}
@@ -326,10 +454,10 @@ export const TripExecutionScreen = ({ navigation }: any) => {
             <View style={styles.stageBody}>
               <Text style={[styles.stagePrompt, { color: colors.text }]}>Enter Passenger 4-Digit Ride Start OTP</Text>
               <Text style={[styles.stagePromptSub, { color: colors.textSecondary }]}>
-                Ask rider {activeTrip.passengerName} for their 4-digit ride start security code.
+                Ask rider {activeTrip.passengerName} for their 4-digit ride start security code, then swipe to begin.
               </Text>
 
-              <View style={[styles.otpBox, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
+              <View style={[styles.otpBox, { backgroundColor: colors.surfaceElevated, borderColor: colors.gold }]}>
                 <KeyRound size={20} color={colors.gold} />
                 <TextInput
                   style={[styles.otpInput, { color: colors.text }]}
@@ -343,21 +471,35 @@ export const TripExecutionScreen = ({ navigation }: any) => {
                 />
               </View>
 
-              <TouchableOpacity
-                style={[styles.autofillBtn, { borderColor: colors.primary }]}
-                onPress={() => setEnteredOtp(activeTrip.startOtp || '4921')}
-              >
-                <Text style={[styles.autofillText, { color: colors.primary }]}>
-                  Autofill Passenger OTP ({activeTrip.startOtp || '4921'})
-                </Text>
-              </TouchableOpacity>
+              <SwipeConfirmSlider
+                label="Swipe to Verify OTP & Start Trip"
+                onConfirm={handleStartTripWithOtp}
+                trackColor={colors.surfaceElevated}
+                thumbColor={colors.primary}
+                borderColor={colors.primary}
+                textColor={colors.primary}
+              />
+
+              {/* Quick Preset Messages while waiting */}
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
+                {PRESET_MESSAGES.slice(0, 2).map((msg) => (
+                  <TouchableOpacity
+                    key={msg}
+                    onPress={() => handleSendPresetMessage(msg)}
+                    style={{ backgroundColor: colors.surfaceElevated, borderWidth: 1, borderColor: colors.border, borderRadius: 16, paddingHorizontal: 10, paddingVertical: 7, flexDirection: 'row', alignItems: 'center', gap: 5 }}
+                  >
+                    <MessageSquare size={12} color={colors.primary} />
+                    <Text style={{ color: colors.textSecondary, fontSize: 11, fontWeight: '700' }}>{msg}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
 
               <TouchableOpacity
-                style={[styles.largeActionBtn, { backgroundColor: colors.primary }]}
-                onPress={handleStartTripWithOtp}
+                onPress={() => setShowCancelModal(true)}
+                style={{ minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: colors.border, justifyContent: 'center', alignItems: 'center', flexDirection: 'row', gap: 6 }}
               >
-                <Check size={22} color="#FFFFFF" />
-                <Text style={styles.largeActionText}>Verify OTP & Start Trip</Text>
+                <XCircle size={16} color={colors.danger} />
+                <Text style={{ color: colors.danger, fontSize: 13, fontWeight: '800' }}>Cancel Trip / Customer No-Show</Text>
               </TouchableOpacity>
             </View>
           )}
@@ -366,7 +508,7 @@ export const TripExecutionScreen = ({ navigation }: any) => {
             <View style={styles.stageBody}>
               <Text style={[styles.addressLabel, { color: colors.textMuted }]}>DESTINATION DROP POINT</Text>
               <Text style={[styles.addressText, { color: colors.text }]}>{activeTrip.dropAddress}, {activeTrip.dropCity}</Text>
-              
+
               <View style={[styles.tripInfoBox, { backgroundColor: colors.surfaceElevated }]}>
                 <View style={styles.tripInfoItem}>
                   <Text style={[styles.infoLabel, { color: colors.textMuted }]}>Distance</Text>
@@ -374,7 +516,7 @@ export const TripExecutionScreen = ({ navigation }: any) => {
                 </View>
                 <View style={styles.tripInfoItem}>
                   <Text style={[styles.infoLabel, { color: colors.textMuted }]}>Collect from Rider</Text>
-                  <Text style={[styles.infoVal, { color: colors.gold }]}>{formatCurrency(activeTrip.fareBreakdown.totalFare)}</Text>
+                  <Text style={[styles.infoVal, { color: colors.gold }]}>{formatCurrency(balanceToCollect)}</Text>
                 </View>
                 <View style={styles.tripInfoItem}>
                   <Text style={[styles.infoLabel, { color: colors.textMuted }]}>Net Driver Cut</Text>
@@ -383,12 +525,21 @@ export const TripExecutionScreen = ({ navigation }: any) => {
               </View>
 
               <TouchableOpacity
-                style={[styles.largeActionBtn, { backgroundColor: colors.primary }]}
-                onPress={handleCompleteTrip}
+                style={[styles.secondaryActionBtn, { borderColor: colors.primary, minHeight: 54 }]}
+                onPress={handleLaunchNavigation}
               >
-                <CheckCircle2 size={22} color="#FFFFFF" />
-                <Text style={styles.largeActionText}>Arrived at Destination • Complete Trip</Text>
+                <Navigation size={18} color={colors.primary} />
+                <Text style={[styles.secondaryActionText, { color: colors.primary }]}>Navigate to Drop Destination</Text>
               </TouchableOpacity>
+
+              <SwipeConfirmSlider
+                label="Swipe to Complete Trip & Collect"
+                onConfirm={handleCompleteTrip}
+                trackColor={colors.surfaceElevated}
+                thumbColor={colors.primary}
+                borderColor={colors.primary}
+                textColor={colors.primary}
+              />
             </View>
           )}
 
@@ -407,8 +558,8 @@ export const TripExecutionScreen = ({ navigation }: any) => {
               {is100PercentPaidOnline
                 ? '100% Paid Online (Razorpay)'
                 : is15PercentAdvancePaid
-                ? '15% Advance Paid Online'
-                : 'Cash / UPI to Chauffeur'}
+                  ? '15% Advance Paid Online'
+                  : 'Cash / UPI to Chauffeur'}
             </Text>
           </View>
 
@@ -481,11 +632,11 @@ export const TripExecutionScreen = ({ navigation }: any) => {
                   <Text style={{ color: colors.textMuted }}>Generating UPI QR...</Text>
                 )}
                 <Text style={styles.qrAmountText}>{formatCurrency(balanceToCollect)}</Text>
-                <Text style={styles.qrUpiText}>UPI ID: 8002141816@ybl</Text>
+                <Text style={styles.qrUpiText}>UPI ID: {driverUpiHandle}</Text>
               </View>
 
               <TouchableOpacity
-                style={[styles.confirmCollectBtn, { backgroundColor: colors.primary }]}
+                style={[styles.confirmCollectBtn, { backgroundColor: colors.primary, minHeight: 54 }]}
                 onPress={handleConfirmCollectionAndFinish}
                 activeOpacity={0.85}
               >
@@ -502,42 +653,105 @@ export const TripExecutionScreen = ({ navigation }: any) => {
               </TouchableOpacity>
             </View>
           ) : (
-            /* Collect 85% Balance with Dual Option: Dynamic UPI QR or Cash */
+            /* Collect Balance + Optional Extra Tolls/State Tax/Parking */
             <View style={[styles.modalCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
               <CheckCircle2 size={40} color={colors.primary} />
-              <Text style={[styles.modalTitle, { color: colors.text }]}>Collect Remaining 85% Balance</Text>
+              <Text style={[styles.modalTitle, { color: colors.text }]}>Collect Trip Fare &amp; Tolls</Text>
               <Text style={[styles.modalSubtitle, { color: colors.textSecondary }]}>
-                15% advance ({formatCurrency(advancePaid)}) was paid online. Please collect remaining balance from {activeTrip.passengerName}.
+                15% advance ({formatCurrency(advancePaid)}) paid online. Add any verified state tax / toll / parking below.
               </Text>
 
+              <View style={{ width: '100%', gap: 6 }}>
+                <Text style={{ fontSize: 10, fontWeight: '800', color: colors.textMuted }}>EXTRA TOLL / STATE TAX / PARKING (OPTIONAL ₹)</Text>
+                <TextInput
+                  style={{ width: '100%', height: 48, borderRadius: 10, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceElevated, color: colors.text, paddingHorizontal: 12, fontSize: 16, fontWeight: '800' }}
+                  placeholder="0"
+                  placeholderTextColor={colors.textMuted}
+                  keyboardType="number-pad"
+                  value={extraTollsInput}
+                  onChangeText={setExtraTollsInput}
+                />
+              </View>
+
               <View style={[styles.collectBox, { backgroundColor: 'rgba(5, 150, 105, 0.15)', borderColor: colors.primary }]}>
-                <Text style={[styles.collectLabel, { color: colors.primary }]}>REMAINING BALANCE TO COLLECT</Text>
+                <Text style={[styles.collectLabel, { color: colors.primary }]}>TOTAL BALANCE TO COLLECT</Text>
                 <Text style={[styles.collectAmount, { color: colors.text }]}>
                   {formatCurrency(balanceToCollect)}
                 </Text>
               </View>
 
-              <View style={{ gap: 10, width: '100%', marginTop: 8 }}>
+              <View style={{ gap: 10, width: '100%', marginTop: 4 }}>
                 <TouchableOpacity
-                  style={styles.qrOptionBtn}
+                  style={[styles.qrOptionBtn, { minHeight: 54 }]}
                   onPress={() => setCollectMode('qr_code')}
                   activeOpacity={0.85}
                 >
                   <QrCode size={18} color="#059669" />
-                  <Text style={styles.qrOptionText}>📱 Show Passenger Dynamic UPI QR ({formatCurrency(balanceToCollect)})</Text>
+                  <Text style={styles.qrOptionText}>Show Passenger Dynamic UPI QR ({formatCurrency(balanceToCollect)})</Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                  style={[styles.confirmCollectBtn, { backgroundColor: colors.primary }]}
+                  style={[styles.confirmCollectBtn, { backgroundColor: colors.primary, minHeight: 54 }]}
                   onPress={handleConfirmCollectionAndFinish}
                   activeOpacity={0.85}
                 >
                   <Banknote size={18} color="#FFFFFF" />
-                  <Text style={styles.confirmCollectText}>💵 Cash Received ({formatCurrency(balanceToCollect)}) • Settle</Text>
+                  <Text style={styles.confirmCollectText}>Cash Received ({formatCurrency(balanceToCollect)}) • Settle</Text>
                 </TouchableOpacity>
               </View>
             </View>
           )}
+        </View>
+      </Modal>
+
+      {/* Cancel Trip Mandatory Reason Modal */}
+      <Modal visible={showCancelModal} transparent animationType="slide">
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalCard, { backgroundColor: colors.surface, borderColor: colors.border, alignItems: 'stretch' }]}>
+            <Text style={[styles.modalTitle, { color: colors.text }]}>Cancel Active Trip</Text>
+            <Text style={[styles.modalSubtitle, { color: colors.textSecondary, textAlign: 'left' }]}>
+              {(driver?.postAcceptCancelCount || 0) >= 5
+                ? `All 5 free monthly cancellations are used (${driver?.postAcceptCancelCount || 5}/5). Cancelling now will deduct ₹100 from your wallet.`
+                : `Select a mandatory reason. You have ${Math.max(0, 5 - (driver?.postAcceptCancelCount || 0))} of 5 free monthly cancellations left (Customer No-Show after 10 min wait is always exempt).`}
+            </Text>
+            <View style={{ gap: 8, marginVertical: 8 }}>
+              {CANCEL_REASONS.map((r) => {
+                const isSelected = selectedCancelReason === r;
+                return (
+                  <TouchableOpacity
+                    key={r}
+                    onPress={() => setSelectedCancelReason(r)}
+                    style={{
+                      padding: 12,
+                      borderRadius: 10,
+                      borderWidth: 1.5,
+                      borderColor: isSelected ? colors.danger : colors.border,
+                      backgroundColor: isSelected ? 'rgba(239,68,68,0.12)' : colors.surfaceElevated,
+                    }}
+                  >
+                    <Text style={{ color: colors.text, fontSize: 13, fontWeight: '700' }}>
+                      {r === 'CUSTOMER_NO_SHOW' ? 'Customer No-Show (waited 10+ mins at pickup)' : r}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+            <View style={{ flexDirection: 'row', gap: 10, marginTop: 8 }}>
+              <TouchableOpacity
+                onPress={() => setShowCancelModal(false)}
+                style={{ flex: 1, minHeight: 50, borderRadius: 12, backgroundColor: colors.surfaceElevated, justifyContent: 'center', alignItems: 'center' }}
+              >
+                <Text style={{ color: colors.textSecondary, fontWeight: '800' }}>Keep Trip</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={handleCancelActiveTrip}
+                disabled={cancelling}
+                style={{ flex: 1.4, minHeight: 50, borderRadius: 12, backgroundColor: colors.danger, justifyContent: 'center', alignItems: 'center' }}
+              >
+                <Text style={{ color: '#FFFFFF', fontWeight: '900' }}>{cancelling ? 'Cancelling...' : 'Confirm Cancel'}</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
         </View>
       </Modal>
 

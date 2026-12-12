@@ -13,8 +13,7 @@ const TARGET_BUILDS = {
   driver: {
     id: 'a811ed8d-7301-463b-bedd-96e458ba9de2',
     targets: [
-      path.join(ROOT, 'downloads', 'driver-latest.apk'),
-      path.join(ROOT, 'OneWayTaxiDriver-Latest.apk')
+      path.join(ROOT, 'downloads', 'driver-latest.apk')
     ],
     vercelSource: '/downloads/driver-latest.apk',
     htmlId: 'drv-size'
@@ -22,8 +21,7 @@ const TARGET_BUILDS = {
   passenger: {
     id: '7905cb5c-5ce4-45c0-b421-48da400a40d9',
     targets: [
-      path.join(ROOT, 'downloads', 'passenger-latest.apk'),
-      path.join(ROOT, 'OneWayTaxiBihar-Latest.apk')
+      path.join(ROOT, 'downloads', 'passenger-latest.apk')
     ],
     vercelSource: '/downloads/passenger-latest.apk',
     htmlId: 'pax-size'
